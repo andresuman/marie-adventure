@@ -26,6 +26,7 @@ Loop principal atual: correr/pular, desviar de capivaras, coletar blocos de perg
 
 - Comentários explicam o **porquê** (decisão, limitação, workaround), não o que.
 - Sem build step. Sem transpiler. Sem npm. HTML/JS puro.
+- Único script externo: Cloudflare Web Analytics no fim do `index.html` (conta acessos; se falhar, o jogo segue).
 - Todo arquivo JS novo deve ser adicionado ao `index.html` com cache-bust `?v=YYYYMMDD`.
 
 ---
