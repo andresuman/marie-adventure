@@ -64,7 +64,7 @@ Formato de cada pergunta em `data/quiz.json`:
 ## Áudio
 
 - **SFX** (pulo, passagem limpa, coleta de bloco de perguntas, resposta correta/errada, pisar em capivara, dano, vitória) ativos por padrão em todos os navegadores.
-- **Música de fundo** — desligada por padrão; ative pelo botão **MÚSICA** na tela inicial antes de jogar.
+- **Música de fundo** — *Tardes em Lindóia*, valsa de Zequinha de Abreu em homenagem à cidade, transcrita da partitura original. Desligada por padrão; ative pelo botão **MÚSICA** na tela inicial antes de jogar.
 
 ## Rodar localmente
 
@@ -108,8 +108,8 @@ marie-adventure/
 │   └── WinScene.js         # Tela de vitória
 ├── audio/
 │   ├── AudioUnlock.js      # Desbloqueio da Web Audio API no mobile
-│   ├── MusicManager.js     # Motor de música chiptune (WebAudio puro)
-│   └── GameTheme.js        # Melodia da fase (valsa chiptune)
+│   ├── MusicManager.js     # Conjunto de salão: piano, baixo, flauta e clarinete (WebAudio puro)
+│   └── GameTheme.js        # Tardes em Lindóia, transcrita da partitura
 ├── world3d/                # Visual 3D
 │   ├── World3D.js          # Câmera, sombras e cópia do estado do jogo a cada quadro
 │   ├── Interface3D.js      # Textos, botões e tela de perguntas com letra nítida
@@ -134,6 +134,7 @@ Contribuições são bem-vindas — veja o [guia de contribuição](CONTRIBUTING
 
 ## Créditos
 
+- Música: *Tardes em Lindóia* (Zequinha de Abreu, 1880–1935), a partir da [partitura do Instituto Musica Brasilis](https://musicabrasilis.org.br)
 - Engine: [Phaser 3](https://phaser.io/) v3.60
 - Visual 3D: [Three.js](https://threejs.org/) 0.185
 - Fonte do visual 3D: [Fredoka](https://fonts.google.com/specimen/Fredoka) (SIL OFL 1.1)

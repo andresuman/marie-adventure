@@ -188,7 +188,7 @@ class TitleScene extends Phaser.Scene {
         drawMusicBtn(musicOn());
 
         // Zona interativa generosa para mobile
-        this.add.zone(musicX - 10, swY, 140, 36)
+        this.musicZone = this.add.zone(musicX - 10, swY, 140, 36)
             .setInteractive({ useHandCursor: true })
             .on('pointerdown', () => {
                 window.GAME_SETTINGS.musicEnabled = !window.GAME_SETTINGS.musicEnabled;

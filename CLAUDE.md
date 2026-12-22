@@ -50,8 +50,8 @@ marie-adventure/
 │   └── WinScene.js         # Vitória; high score; restart → GameScene
 ├── audio/
 │   ├── AudioUnlock.js      # Cria window.SFX_AUDIO_CONTEXT; método unlock()
-│   ├── MusicManager.js     # Motor chiptune WebAudio; window.MusicManager
-│   └── GameTheme.js        # Valsa em Fá maior, 80 BPM, 24 compassos
+│   ├── MusicManager.js     # Conjunto de salão em WebAudio; window.MusicManager
+│   └── GameTheme.js        # "Tardes em Lindóia" (Zequinha de Abreu), transcrita da partitura
 ├── view3d.js               # Preferência 2D/3D (window.View3D) e carga do mundo 3D
 ├── world3d/                # Visual 3D em Three.js (módulos ES)
 ├── vendor/                 # Three.js e fonte Fredoka, só para o visual 3D
@@ -335,7 +335,7 @@ Feedback:
 | Contexto | Onde criado | Para quê |
 |---|---|---|
 | `window.SFX_AUDIO_CONTEXT` | `AudioUnlock.js` | SFX inline de GameScene |
-| `MusicManager._ac` | `MusicManager.js` | Música de fundo (chiptune) |
+| `MusicManager._ac` | `MusicManager.js` | Música de fundo |
 
 **Nunca misturar os dois.** GameScene usa `window.SFX_AUDIO_CONTEXT` via `this._sfx(fn)`.
 
@@ -377,25 +377,15 @@ sndMeuSom() {
 - Sempre usar `exponentialRampToValueAtTime` para evitar cliques de áudio.
 - Nunca setar `g.gain` para exatamente 0 com ramp — usar `0.001` como destino.
 
-### MusicManager — adicionar nova música
+### Tema e MusicManager
 
-```js
-// Em um novo arquivo audio/MinhaMúsica.js:
-window.MusicManager.registerSong('minha-key', {
-    bpm: 90,
-    totalBeats: 72,  // múltiplo de beatsPerMeasure
-    lead: [ { note: 'C4', startBeat: 0, beats: 1 }, ... ],
-    bass: [ { note: 'C2', startBeat: 0, beats: 1 }, ... ],
-    leadWave: 'square',
-    bassWave: 'triangle',
-    leadAmp: 0.10,
-    bassAmp: 0.055,
-});
-```
-
-Notas aceitas: `C4`, `F#5`, `Bb3`, `R` (silêncio).
-Duração em beats (4/beat → 1, 2/beat → 2, 8/beat → 0.5).
-Use `window.MusicUtils.durationTokenToBeats(tok)` para converter notação de pauta.
+- `GameTheme.js` é a transcrição da valsa: introdução + partes A e B (~1,9 min até repetir; uma parte por fase de 1 min; o Trio
+  da partitura ficou de fora). **Não alterar notas de ouvido**: a
+  fonte é a partitura original. A notação está explicada no topo do arquivo; compasso que não soma 6 colcheias dá erro ao carregar.
+- Está transposta de Mi♭ para Fá maior, o tom dos efeitos sonoros (`TRANSPOSE`). `BPM` muda o andamento; `slow` alonga compassos.
+- `registerSong(key, { seconds, parts: { piano, bass, flute, clarinet } })`, cada nota `{ midi, at, length, velocity }` em segundos.
+- As notas são agendadas só 2,5 s à frente (`_schedule`): agendar a música inteira de uma vez pesa no celular.
+- Timbre em `HARMONICS`, equilíbrio entre instrumentos em `MIX`, volume geral em `_volume`.
 
 ---
 
@@ -542,7 +532,7 @@ Formato: `?v=20260301` (ano 4 dígitos + mês 2 + dia 2).
 
 1. **triggerGameOver() duplo**: `onContact()` sem guard `if (this.dead || this.invincible)` causava chamada dupla porque Phaser pode acionar overlap após `dead = true`.
 
-2. **MusicManager memory leak**: `_scheduled` crescia ilimitadamente. Corrigido com filtro `this._scheduled = this._scheduled.filter(o => (o._stopAt || 0) > now)` em `_scheduleLoop()`.
+2. **MusicManager memory leak**: a lista de osciladores crescia ilimitadamente. Corrigido filtrando `_sources` pelo `_stopAt` em `_schedule()`.
 
 3. **MusicManager.stop() travava**: usava `Math.max(now, _stopAt)` — corrigido para `n.stop(now)`.
 

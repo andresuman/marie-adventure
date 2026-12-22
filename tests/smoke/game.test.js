@@ -63,6 +63,28 @@ test('partida em 2D: fase 1, pergunta, fase 2 e vitória, sem baixar o Three.js'
     assert.deepEqual(g.errors, []);
 }));
 
+test('música: o botão liga e desliga o tema, e as notas são criadas aos poucos', () => withGame({ view: '2d' }, async (g) => {
+    const click = async () => {
+        await g.page.mouse.click(...await g.game(() => {
+            const zone = window.__game.scene.getScene('TitleScene').musicZone, r = window.__game.canvas.getBoundingClientRect();
+            return [r.left + zone.x * r.width / 480, r.top + zone.y * r.height / 270];
+        }));
+    };
+    await click();
+    await g.page.waitForFunction(() => window.MusicManager._sources.length > 5, null, { timeout: 5000 });
+    const s = await g.game(() => {
+        const M = window.MusicManager, song = M.song('game-theme');
+        return { playing: M.isPlaying('game-theme'), sources: M._sources.length, seconds: song.seconds, notes: song.notes.length, last: Math.max(...song.notes.map(n => n.at + n.length)) };
+    });
+    assert.ok(s.playing);
+    assert.ok(s.sources < 150, `agendou notas demais de uma vez: ${s.sources}`);
+    assert.ok(s.seconds > 100 && s.seconds < 130 && s.last <= s.seconds + 0.01, 'introdução e duas partes, sem nota passando do fim');
+    await click();
+    await g.page.waitForTimeout(100);
+    assert.deepEqual(await g.game(() => [window.MusicManager.isPlaying('game-theme'), window.MusicManager._sources.length]), [false, 0]);
+    assert.deepEqual(g.errors, []);
+}));
+
 test('visual 3D: o botão troca na hora e as duas fases acompanham a partida', () => withGame({}, async (g) => {
     await g.page.waitForFunction(() => window.View3D.world && window.View3D.world.frames > 1, null, { timeout: 20000 });
     const clickVisual = async () => {
