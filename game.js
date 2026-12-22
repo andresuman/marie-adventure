@@ -9,7 +9,8 @@ window.GAME_SETTINGS = window.GAME_SETTINGS || {
 
 const config = {
     type: Phaser.AUTO,
-    backgroundColor: '#5c94fc',
+    // Transparente: no visual 3D o mundo é desenhado em um canvas atrás deste (world3d/World3D.js)
+    transparent: true,
     scale: {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -26,4 +27,5 @@ const config = {
     scene: [BootScene, TitleScene, GameScene, HUDScene, GameOverScene, WinScene, QuizScene]
 };
 
-new Phaser.Game(config);
+// Exposto para os testes automáticos (tests/smoke) lerem o estado das cenas
+window.__game = new Phaser.Game(config);

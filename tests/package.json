@@ -1,0 +1,14 @@
+{
+  "name": "marie-adventure-tests",
+  "private": true,
+  "description": "Teste de fumaça no navegador. O jogo em si continua sem build e sem npm.",
+  "scripts": {
+    "test": "node --test smoke/*.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

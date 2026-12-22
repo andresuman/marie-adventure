@@ -52,9 +52,30 @@ marie-adventure/
 │   ├── AudioUnlock.js      # Cria window.SFX_AUDIO_CONTEXT; método unlock()
 │   ├── MusicManager.js     # Motor chiptune WebAudio; window.MusicManager
 │   └── GameTheme.js        # Valsa em Fá maior, 80 BPM, 24 compassos
+├── view3d.js               # Preferência 2D/3D (window.View3D) e carga do mundo 3D
+├── world3d/                # Visual 3D em Three.js (módulos ES)
+├── vendor/                 # Three.js e fonte Fredoka, só para o visual 3D
+├── tests/                  # Teste de fumaça no navegador (Playwright)
 ├── assets/                 # Sprites PNG (não alterar sem atualizar BootScene)
 └── docs/                   # Referências visuais — NUNCA carregadas pelo jogo
 ```
+
+---
+
+## Visual 3D (`view3d.js` + `world3d/`)
+
+O Phaser continua dono do jogo (física, regras, toque, sons). O Three.js só desenha, em um canvas atrás, copiando o estado a cada quadro.
+O código veio do `sumanzada-adventure`, mas são **projetos independentes**: cada um tem a sua cópia, e melhoria em um não chega sozinha ao outro.
+
+- 3D é o padrão; a escolha fica em `localStorage 'marie-view'`. Sem WebGL2, sem download ou com contexto perdido, segue em 2D.
+- **Por enquanto só a fase 2 e as telas têm 3D.** A fase 1 (cidade de 1926) segue em 2D até ganhar cenário próprio.
+- Telas chamam `View3D.attachMenu(cena, {...})`; a partida, `View3D.attachGame(this)` no fim do `create()`.
+- 1 unidade = 1 px do jogo, y = 0 é o topo do chão, z = 0 é o plano da ação. **Não inclinar nem girar a câmera**: a projeção faz z = 0 cair nos 480×270.
+- `scenery.js` e `fountain.js`: cenário por código, nas posições (x) da pintura 2D. Formas simples, cores chapadas, sem detalhes miúdos.
+- `models.js`: bloco de pergunta e garrafa viram modelo. **Marie e capivaras são sempre desenho.**
+- `Interface3D.js` redesenha os textos com a fonte Fredoka. Texto novo aparece sozinho; texto com `wordWrap` vira parágrafo com quebra refeita.
+  `Graphics` não é copiado: a cena dá a versão 3D em `objeto.draw3D = (ctx) => {...}` (ver `QuizScene`).
+- Testes: `cd tests && npm install && npx playwright install chromium && npm test`.
 
 ---
 

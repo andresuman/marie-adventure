@@ -55,6 +55,13 @@ class QuizScene extends Phaser.Scene {
         panel.lineStyle(1, 0xc8a060, 0.6);
         panel.strokeRoundedRect(px + 4, py + 4, pw - 8, ph - 8, 6);
 
+        // Visual 3D: cartão claro de cantos redondos, sem a borda dupla
+        panel.draw3D = (g) => {
+            this._card(g, px, py, pw, ph, 16);
+            g.fillStyle = '#fff6df'; g.fill();
+            g.lineWidth = 2.5; g.strokeStyle = '#f2b530'; g.stroke();
+        };
+
         const txt = (x, y, str, style) =>
             this.add.text(x, y, str, { fontFamily: UI_FONT, resolution: 3, ...style })
                 .setOrigin(0.5).setDepth(2);
@@ -147,10 +154,20 @@ class QuizScene extends Phaser.Scene {
         return e.key === key || e.code === code || e.keyCode === keyCode;
     }
 
+    // Contorno de cantos redondos no canvas do visual 3D. Sem ctx.roundRect, que não existe no Safari do iOS 15
+    _card(g, x, y, w, h, r) {
+        g.beginPath();
+        g.moveTo(x + r, y);
+        g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+        g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r);
+        g.closePath();
+    }
+
     // ── Cria um botão de alternativa com estado de hover ──────────────────────
     _makeBtn(cx, cy, w, h, label, index) {
         const g = this.add.graphics().setDepth(2);
         const drawBg = (fill, stroke) => {
+            g.fill3D = fill;
             g.clear();
             g.fillStyle(fill, 1);
             g.fillRoundedRect(cx - w/2, cy - h/2, w, h, 4);
@@ -158,6 +175,13 @@ class QuizScene extends Phaser.Scene {
             g.strokeRoundedRect(cx - w/2, cy - h/2, w, h, 4);
         };
         drawBg(0xffffff, 0x8b5a2b);
+        // Visual 3D: a alternativa escolhida ganha fundo amarelo e contorno mais forte
+        g.draw3D = (c) => {
+            const chosen = g.fill3D !== 0xffffff;
+            this._card(c, cx - w/2, cy - h/2, w, h, 11);
+            c.fillStyle = chosen ? '#ffe28a' : '#ffffff'; c.fill();
+            c.lineWidth = chosen ? 2 : 1.2; c.strokeStyle = chosen ? '#e79a12' : '#d9c79c'; c.stroke();
+        };
 
         const t = this.add.text(cx - w/2 + 14, cy, label, {
             fontFamily: 'Arial, Verdana, sans-serif', fontSize: '11px', color: '#111111',

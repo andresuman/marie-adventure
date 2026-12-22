@@ -27,8 +27,8 @@ class TitleScene extends Phaser.Scene {
         const H = this.scale.height;
 
         // Overlay escuro sobre o background — garante contraste suficiente para os textos da tela inicial
-        this.add.image(0, 0, 'background').setOrigin(0, 0);
-        this.add.rectangle(W/2, H/2, W, H, 0x000a1a, 0.82);
+        this.backdrop = this.add.image(0, 0, 'background').setOrigin(0, 0);
+        this.overlay  = this.add.rectangle(W/2, H/2, W, H, 0x000a1a, 0.82);
 
         const txt = (x, y, str, style) =>
             this.add.text(x, y, str, { fontFamily: 'monospace', resolution: 3, ...style })
@@ -95,13 +95,33 @@ class TitleScene extends Phaser.Scene {
         // Botão de música: ícone desenhado (caixinha + ondas / X) + label
         const musicOn = () => window.GAME_SETTINGS.musicEnabled;
         const swY = 216;
-        const ix  = W / 2 - 47; // aresta esquerda do ícone
+        // Com o botão de visual ao lado, a música vai para a esquerda; sem 3D disponível ela fica centralizada
+        const has3D  = window.View3D.isSupported();
+        const musicX = has3D ? W / 2 - 75 : W / 2;
+        const ix  = musicX - 47; // aresta esquerda do ícone
 
-        const swLabel = txt(W / 2 + 20, swY, 'MÚSICA', {
+        const swLabel = txt(musicX + 20, swY, 'MÚSICA', {
             fontSize: '14px', color: '#ffffff',
             stroke: '#000000', strokeThickness: 3,
         });
         const swIcon = this.add.graphics();
+        // Visual 3D: o mesmo alto-falante, com cantos redondos
+        swIcon.draw3D = (g) => {
+            const on = musicOn(), color = on ? '#ffffff' : '#b9c4d4';
+            g.lineCap = g.lineJoin = 'round';
+            const speaker = () => {
+                g.beginPath(); g.moveTo(ix, swY - 4); g.lineTo(ix + 5, swY - 4); g.lineTo(ix + 13, swY - 9);
+                g.lineTo(ix + 13, swY + 9); g.lineTo(ix + 5, swY + 4); g.lineTo(ix, swY + 4); g.closePath();
+            };
+            const waves = () => {
+                g.beginPath();
+                if (on) [5, 10].forEach(r => { g.moveTo(ix + 15 + r * 0.6, swY - r * 0.8); g.arc(ix + 15, swY, r, -0.93, 0.93); });
+                else { g.moveTo(ix + 18, swY - 4); g.lineTo(ix + 26, swY + 4); g.moveTo(ix + 26, swY - 4); g.lineTo(ix + 18, swY + 4); }
+            };
+            speaker(); g.lineWidth = 3.5; g.strokeStyle = '#0b1a33'; g.stroke();
+            g.fillStyle = color; g.fill();
+            waves(); g.lineWidth = 4.5; g.stroke(); g.lineWidth = 2; g.strokeStyle = color; g.stroke();
+        };
 
         const drawMusicBtn = (on) => {
             swIcon.clear();
@@ -168,7 +188,7 @@ class TitleScene extends Phaser.Scene {
         drawMusicBtn(musicOn());
 
         // Zona interativa generosa para mobile
-        this.add.zone(W / 2 - 10, swY, 140, 36)
+        this.add.zone(musicX - 10, swY, 140, 36)
             .setInteractive({ useHandCursor: true })
             .on('pointerdown', () => {
                 window.GAME_SETTINGS.musicEnabled = !window.GAME_SETTINGS.musicEnabled;
@@ -179,6 +199,32 @@ class TitleScene extends Phaser.Scene {
                     if (window.MusicManager) window.MusicManager.stop();
                 }
             });
+
+        // Botão de visual 2D/3D: a própria tela inicial já troca na hora
+        if (has3D) {
+            const viewX = W / 2 + 80;
+            const label = (on) => `VISUAL: ${on ? '3D' : '2D'}`;
+            this.viewTxt = txt(viewX, swY, label(window.View3D.isEnabled()), {
+                fontSize: '14px', color: '#ffffff',
+                stroke: '#000000', strokeThickness: 3,
+            });
+            const paint = () => {
+                const on = window.View3D.isEnabled();
+                this.viewTxt.setText(label(on)).setColor(on ? '#66ccff' : '#ffffff');
+            };
+            paint();
+            const show3D = () => window.View3D.attachMenu(this, { flat: [this.backdrop], overlay: this.overlay, overlayAlpha: 0.7 });
+            show3D();
+
+            this.viewZone = this.add.zone(viewX, swY, 140, 36)
+                .setInteractive({ useHandCursor: true })
+                .on('pointerdown', () => {
+                    window.View3D.setEnabled(!window.View3D.isEnabled());
+                    paint();
+                    if (window.View3D.isEnabled()) show3D();
+                    else window.View3D.backTo2D();
+                });
+        }
 
         // Crédito
         txt(W/2, 252, 'Desenvolvido por Andre Suman  |  @andresuman', {

@@ -10,7 +10,17 @@ class GameOverScene extends Phaser.Scene {
         const W = this.scale.width;
         const H = this.scale.height;
 
-        this.add.rectangle(W/2, H/2, W, H, 0x001030, 0.90);
+        // Fundo próprio: o canvas do jogo é transparente. No visual 3D, Marie parada à beira do lago e as capivaras passando
+        const backdrop = this.add.rectangle(W/2, H/2, W, H, 0x5c94fc);
+        const overlay  = this.add.rectangle(W/2, H/2, W, H, 0x001030, 0.90);
+        const capy = { frames: ['capy_walk1', 'capy_walk2', 'capy_walk3'], fps: 6, scale: CAPY_SCALE, walk: -38 };
+        window.View3D.attachMenu(this, {
+            flat: [backdrop], overlay, x: 1700,
+            actors: [
+                { frames: ['marie_idle'], scale: MARIE_SCALE, screenX: 72, order: 2 },
+                { ...capy, screenX: 330 }, { ...capy, screenX: 430 },
+            ],
+        });
 
         const txt = (x, y, str, style) =>
             this.add.text(x, y, str, { fontFamily: 'monospace', resolution: 3, ...style })
