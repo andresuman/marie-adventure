@@ -383,6 +383,9 @@ sndMeuSom() {
   ouvido**: a fonte é a partitura original. A notação está no topo do arquivo; compasso que não soma 6 colcheias dá erro ao carregar.
 - A mesma música tem dois arranjos (`ARRANGEMENTS`): `tema-1926`, bucólico (piano, flauta, clarinete, 100 BPM), nas telas iniciais e na
   fase 1; `tema-2026`, animado (152 BPM, com bateria, cavaquinho e cordas em `addBand`), na fase 2.
+- `chords` só existe para o arranjo de 2026 e precisa acompanhar o baixo da partitura, inclusive quando ele muda no meio do compasso
+  (`Cm:4 C:2`). Em 1926, todas as notas são da partitura.
+- Ao somar osciladores de mesma altura, um deve ser bem mais fraco: com forças iguais eles se anulam e a nota longa treme.
 - `window.playTheme(fase)` toca o arranjo certo se a música estiver ligada, e não reinicia o que já está tocando.
 - Está transposta de Mi♭ para Fá maior, o tom dos efeitos sonoros (`TRANSPOSE`).
 - `registerSong(key, { seconds, parts: { piano, bass, ... } })`, cada nota `{ midi, at, length, velocity }` em segundos.

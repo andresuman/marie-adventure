@@ -567,7 +567,7 @@ class GameScene extends Phaser.Scene {
             o.connect(g); g.connect(ac.destination);
             o.type = 'square';
             o.frequency.setValueAtTime(880, ac.currentTime);
-            g.gain.setValueAtTime(0.10, ac.currentTime);
+            g.gain.setValueAtTime(0.16, ac.currentTime);      // acima da música da fase 2
             g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.06);
             o.start(ac.currentTime); o.stop(ac.currentTime + 0.06);
         });
