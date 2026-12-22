@@ -44,7 +44,7 @@ export function buildScenery1926(T, { worldWidth }) {
 
     // ── Rua Santo Antônio (x 470–1080) ────────────────────────────────────────
     section(2);
-    paved(505, 1090, -92, -30, 0.5);
+    paved(505, 1090, -92, -26, 0.5);        // passa um pouco da beirada do piso, para não aparecer grama na emenda
     land.box(822, 0, -99, 536, 2.6, 15, STONE);                              // calçada diante das casas
     const lane = street([[545, -40], [512, -130], [474, -215], [428, -320], [372, -445], [300, -600], [240, -760]]);
     streetStrip(lane, 0, 1, 0, 70, 58, 0.8, 0xb8935f);
@@ -89,28 +89,58 @@ export function buildScenery1926(T, { worldWidth }) {
     palm(908, -150, 86); palm(700, -238, 150); palm(806, -246, 146); palm(925, -250, 132);
     tree(1052, -205, 150, 0x3b8c33); tree(1030, -262, 190, 0x2d6f38);
     for (let i = 0; i < 22; i++) tree(range(560, 1075), range(-420, -270), range(85, 135));
-    car1926(690, -66);
+    fordT(700, -78);
+    land.add(cyl20, 0x7a6240, { x: 700, y: 0.9, z: -78, sx: 62, sy: 0.6, sz: 24, ry: 0.36 });      // sombra
 
-    // Automóvel preto dos anos 20, estacionado de frente para a esquerda
-    function car1926(x, z) {
-        const { box, put } = place(x, 1, z, 0, 0.92), BLACK = 0x23262e, DARK = 0x15171c, TRIM = 0x8a8f99, GLASS = 0x9fc3d6;
-        box(4, 15, 0, 112, 7, 34, BLACK);                                    // chassi
-        box(-34, 20, 0, 38, 20, 25, BLACK); box(-54, 18, 0, 3, 23, 26, TRIM);     // capô e radiador
-        box(24, 20, 0, 70, 24, 38, BLACK); box(24, 44, 0, 66, 21, 36, BLACK); box(23, 65, 0, 76, 4, 42, DARK);
-        [[2, 15], [24, 21], [47, 15]].forEach(([wx, ww]) => box(wx, 47, 18.2, ww, 14, 1, GLASS));
-        [-10, 12, 36].forEach(lx => box(lx, 22, 19.2, 1, 21, 0.8, 0x3a3e48));
-        [[-36, 1], [44, 1]].forEach(([wx]) => {
-            [-17, 17].forEach(wz => {
-                put(cyl20, DARK, wx, 15, wz, 15, 5, 15, { rx: Math.PI / 2 });
-                put(cyl20, TRIM, wx, 15, wz + (wz > 0 ? 0.6 : -0.6), 11.5, 5, 11.5, { rx: Math.PI / 2 });
-                put(cyl20, DARK, wx, 15, wz + (wz > 0 ? 0.8 : -0.8), 10.4, 5, 10.4, { rx: Math.PI / 2 });
-                for (let a = 0; a < 3; a++) put(cyl8, TRIM, wx, 15, wz + (wz > 0 ? 3.3 : -3.3), 0.7, 21, 0.7, { rz: a * Math.PI / 3 });
-                put(cyl20, TRIM, wx, 15, wz + (wz > 0 ? 1.4 : -1.4), 2.6, 5, 2.6, { rx: Math.PI / 2 });
-                put(new T.TorusGeometry(18, 2.4, 5, 12, Math.PI), BLACK, wx, 16, wz, 1, 1, 2.4);      // para-lama
-            });
+    // Ford T de 1926, com medidas proporcionais às do carro real. Desenhado de lado, com a frente em -x; o giro mostra o radiador
+    function fordT(x, z) {
+        const { box, put } = place(x, 1, z, 0.36, 0.88);
+        const BLACK = 0x2a2d36, DEEP = 0x1b1d23, TOP = 0x383b43, NICKEL = 0xc6cbd2, WOOD_SPOKE = 0xd79a35, GLASS = 0xa9cbd8;
+        // Perfil lateral com espessura `w` (largura do carro), centrado em z
+        const profile = (pts, w, color) => put(new T.ExtrudeGeometry(new T.Shape(pts.map(([a, b]) => new T.Vector2(a, b))), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5), color, 0, 0, 0, 1, 1, w);
+        // Seção de topo arredondado, vista de frente, que corre ao longo do carro (capô)
+        const hood = (x0, x1, w, y0, h, color) => {
+            const sh = new T.Shape(), r = w * 0.36;
+            sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, h - r); sh.quadraticCurveTo(w / 2 - 1, h - 1, 0, h); sh.quadraticCurveTo(-w / 2 + 1, h - 1, -w / 2, h - r);
+            put(new T.ExtrudeGeometry(sh, { depth: x1 - x0, bevelEnabled: false, curveSegments: 4 }), color, x0, y0, 0, 1, 1, 1, { ry: Math.PI / 2 });
+        };
+
+        box(-2, 14, 0, 112, 5, 26, DEEP);                                    // chassi
+        hood(-56, -24, 25, 19, 29, BLACK);
+        [[-24, 29], [-19, 35], [-14, 41]].forEach(([a, w], n) => hood(a, a + 6, w, 19, 30 + n * 2, BLACK));      // o capô se abre até a cabine
+        for (let n = 0; n < 7; n++) box(-46 + n * 2.6, 28, 12.7, 1, 9, 0.6, DEEP);       // respiros
+        // Cabine: traseira arredondada, pilares e vidros
+        profile([[-9, 18], [-9, 53], [58, 53], [63, 48], [65, 38], [63, 27], [57, 18]], 46, BLACK);
+        profile([[-8, 53], [-5, 76], [55, 76], [58, 53]], 44, BLACK);
+        [[8.5, 23], [38, 26]].forEach(([wx, ww]) => [-1, 1].forEach(d => box(wx, 56.5, d * 22, ww, 16, 0.8, GLASS)));
+        box(-7.6, 56, 0, 1.4, 17, 37, GLASS, { rz: -0.13 }); box(-8.6, 56, 0, 1.4, 17, 2, BLACK, { rz: -0.13 });      // para-brisa em duas folhas
+        box(24.5, 20, 23.1, 0.7, 34, 0.5, DEEP); box(-3, 20, 23.1, 0.7, 34, 0.5, DEEP); box(20, 48, 23.4, 4, 1.4, 1.4, NICKEL);     // porta e maçaneta
+        box(27, 53, 0, 72, 1.3, 47, 0x8f2f28);                               // friso
+        profile([[-17, 73], [-16, 75.5], [-8, 78.5], [8, 80.6], [40, 80.6], [54, 79], [60, 75]], 49, TOP);           // teto de lona, com a aba na frente
+        // Radiador niquelado, faróis e barra
+        hood(-59.5, -56, 27, 17, 32.5, NICKEL); hood(-60.2, -58, 21, 19.5, 27, DEEP);
+        put(cyl8, NICKEL, -58, 51, 0, 1.6, 4, 1.6);
+        [-1, 1].forEach(d => {
+            put(cyl20, NICKEL, -60, 37, d * 18.5, 5.6, 6, 5.6, { rz: Math.PI / 2 });
+            put(cyl20, 0xfff3cf, -63.2, 37, d * 18.5, 4.6, 1, 4.6, { rz: Math.PI / 2 });
         });
-        box(4, 12, 19, 46, 2.4, 9, DARK);                                    // estribo
-        [-9, 9].forEach(lz => put(cyl20, 0xf5edc8, -56, 34, lz, 5, 5, 5, { rz: Math.PI / 2 }));
+        box(-61, 30, 0, 1.4, 1.6, 34, NICKEL);
+
+        // Para-lama e estribo em uma linha só: sobe na roda da frente, desce até o estribo e sobe de novo atrás
+        const sweep = new T.CatmullRomCurve3([[-70, 24], [-64, 33], [-51, 37.5], [-39, 34], [-30, 24], [-21, 14.5], [-8, 12], [12, 12], [27, 13], [34, 24], [43, 34], [54, 36.5], [65, 30], [71, 19]].map(([a, b]) => new T.Vector3(a, b, 0)));
+        const STEPS = 34, pts = sweep.getPoints(STEPS);
+        for (let n = 0; n < STEPS; n++) {
+            const a = pts[n], b = pts[n + 1], len = a.distanceTo(b) + 0.7, tilt = Math.atan2(b.y - a.y, b.x - a.x), y = (a.y + b.y) / 2 - 1.1;
+            [-1, 1].forEach(d => box((a.x + b.x) / 2, y, d * 27, len, 2.2, 14, 0x343843, { rz: tilt }));
+        }
+        // Rodas grandes de raios de madeira, com aro claro
+        const tire = new T.TorusGeometry(13, 2.5, 6, 20), rim = new T.TorusGeometry(10.6, 0.9, 5, 20);
+        [-51, 51].forEach(wx => [-27, 27].forEach(wz => {
+            put(tire, 0x17181c, wx, 15, wz, 1, 1, 1.1); put(rim, 0xe6e0cf, wx, 15, wz, 1, 1, 1.6);
+            for (let a = 0; a < 6; a++) put(cyl8, WOOD_SPOKE, wx, 15, wz, 0.85, 20.5, 0.85, { rz: a * Math.PI / 6 });
+            put(cyl8, DEEP, wx, 15, wz, 2.8, 5, 2.8, { rx: Math.PI / 2 }); put(cyl8, NICKEL, wx, 15, wz, 1.3, 7, 1.3, { rx: Math.PI / 2 });
+        }));
+        [-51, 51].forEach(wx => box(wx, 14, 0, 2.4, 2.4, 52, DEEP));         // eixos
     }
 
     // ── Thermas: a piscina do antigo balneário, com pergolado branco e galeria em curva (x 1085–1265) ──
