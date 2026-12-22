@@ -1,10 +1,6 @@
 class TitleScene extends Phaser.Scene {
     constructor() { super({ key: 'TitleScene' }); }
 
-    _ensureMusicStarted() {
-        if (window.playTheme) window.playTheme(1);
-    }
-
     async _ensureAudioUnlocked() {
         // Browsers mobile exigem um gesto do usuário antes de reproduzir qualquer WebAudio.
         // Este desbloqueio é apenas para SFX; não inicia a música.
@@ -18,6 +14,7 @@ class TitleScene extends Phaser.Scene {
     create() {
         const W = this.scale.width;
         const H = this.scale.height;
+        window.GameMusic.play(1);
 
         // Overlay escuro sobre o background — garante contraste suficiente para os textos da tela inicial
         this.backdrop = this.add.image(0, 0, 'background').setOrigin(0, 0);
@@ -81,12 +78,11 @@ class TitleScene extends Phaser.Scene {
         btn.on('pointerout',   () => btn.setBackgroundColor('#ffe040'));
         btn.on('pointerdown',  () => {
             this._ensureAudioUnlocked();
-            this._ensureMusicStarted();
             this.scene.start('GameScene');
         });
 
         // Botão de música: ícone desenhado (caixinha + ondas / X) + label
-        const musicOn = () => window.GAME_SETTINGS.musicEnabled;
+        const musicOn = () => window.GameMusic.on;
         const swY = 216;
         // Com o botão de visual ao lado, a música vai para a esquerda; sem 3D disponível ela fica centralizada
         const has3D  = window.View3D.isSupported();
@@ -184,13 +180,8 @@ class TitleScene extends Phaser.Scene {
         this.musicZone = this.add.zone(musicX - 10, swY, 140, 36)
             .setInteractive({ useHandCursor: true })
             .on('pointerdown', () => {
-                window.GAME_SETTINGS.musicEnabled = !window.GAME_SETTINGS.musicEnabled;
+                window.GameMusic.toggle(1);
                 drawMusicBtn(musicOn());
-                if (window.GAME_SETTINGS.musicEnabled) {
-                    this._ensureMusicStarted();
-                } else {
-                    if (window.MusicManager) window.MusicManager.stop();
-                }
             });
 
         // Botão de visual 2D/3D: a própria tela inicial já troca na hora
@@ -230,7 +221,6 @@ class TitleScene extends Phaser.Scene {
         // Teclado também inicia
         this.input.keyboard.once('keydown', () => {
             this._ensureAudioUnlocked();
-            this._ensureMusicStarted();
             this.scene.start('GameScene');
         });
 

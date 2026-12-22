@@ -197,24 +197,36 @@
             return this._playingKey === key;
         }
 
-        async play(key, opts) {
+        play(key) {
             const song = this._songs.get(key);
             if (!song) throw new Error(`Song not registered: ${key}`);
             if (this._playingKey === key) return;
 
             this.stop();
             this._playingKey = key;
-            if (!this._ac) this._ac = new (window.AudioContext || window.webkitAudioContext)();
+            if (!this._ac) this._listen(this._ac = new (window.AudioContext || window.webkitAudioContext)());
 
-            // Política de autoplay: o resume pode precisar ser disparado por um gesto do usuário.
-            try { if (this._ac.state === 'suspended') await this._ac.resume(); } catch (e) {}
-            if (this._playingKey !== key) return;      // desligaram a música enquanto o áudio acordava
-
+            // O navegador só libera o som depois de um toque ou tecla. Até lá o relógio do contexto fica parado: a música já fica
+            // agendada e começa sozinha quando ele acordar
             this._desk = createDesk(this._ac, this._volume);
-            this._loop = !(opts && opts.loop === false);
             this._start = this._ac.currentTime + 0.1;   // quando começou a volta atual
             this._next = 0;                             // próxima nota a agendar
             this._schedule(song);
+            this._wake();
+        }
+
+        _wake() {
+            if (this._playingKey && !document.hidden && this._ac.state !== 'running') this._ac.resume().catch(() => {});
+        }
+
+        _listen(ac) {
+            // Celulares só aceitam alguns destes eventos como gesto, e o iOS volta a bloquear depois de uma ligação: tenta em todos
+            ['pointerdown', 'touchend', 'click', 'keydown'].forEach(e => document.addEventListener(e, () => this._wake(), true));
+            // Fora da tela (outra aba ou aplicativo) a música pausa, junto com o jogo
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) ac.suspend().catch(() => {});
+                else this._wake();
+            });
         }
 
         stop() {
@@ -237,13 +249,12 @@
             this._sources = this._sources.filter(o => o._stopAt > now);
             for (;;) {
                 if (this._next >= song.notes.length) {
-                    if (!this._loop) return;
                     this._start += song.seconds;
                     this._next = 0;
                 }
                 const note = song.notes[this._next], when = this._start + note.at;
                 if (when > now + AHEAD) break;
-                // Com a aba em segundo plano o navegador atrasa o relógio: nota que já passou é pulada
+                // Se o navegador travar por um instante, nota que já passou é pulada
                 if (when >= now) this._sources.push(...playNote(this._ac, this._desk, note.name, note, when));
                 this._next++;
             }

@@ -7,7 +7,7 @@ Leia antes de qualquer modificação no projeto.
 
 ## Visão Geral
 
-Jogo 2D de plataforma + desafio de perguntas educativo em **Phaser 3** (HTML/JS puro, sem build step).
+Jogo de plataforma + desafio de perguntas educativo em **Phaser 3** (HTML/JS puro, sem build step), com visual 3D (padrão) ou 2D.
 Celebra os 100 anos da visita de Marie Curie a Águas de Lindóia (1926–2026).
 Deploy via GitHub Pages: `https://andresuman.github.io/marie-adventure/`
 
@@ -27,7 +27,7 @@ Loop principal atual: correr/pular, desviar de capivaras, coletar blocos de perg
 - Comentários explicam o **porquê** (decisão, limitação, workaround), não o que.
 - Sem build step. Sem transpiler. Sem npm. HTML/JS puro.
 - Único script externo: Cloudflare Web Analytics no fim do `index.html` (conta acessos; se falhar, o jogo segue).
-- Todo arquivo JS novo deve ser adicionado ao `index.html` com cache-bust `?v=YYYYMMDD`.
+- Todo arquivo JS novo deve ser adicionado ao `index.html` com cache-bust `?v=YYYYMMDD` (exceto os módulos de `world3d/`).
 
 ---
 
@@ -36,7 +36,7 @@ Loop principal atual: correr/pular, desviar de capivaras, coletar blocos de perg
 ```
 marie-adventure/
 ├── index.html              # Entrada; carrega scripts com ?v=YYYYMMDD
-├── game.js                 # Config Phaser (480×270) + window.GAME_SETTINGS
+├── game.js                 # Config Phaser (480×270); expõe window.__game para os testes
 ├── HighScore.js            # Persistência de recorde em localStorage (window.HighScore)
 ├── data/
 │   └── quiz.json           # Banco de perguntas por fase (fase1/fase2)
@@ -50,8 +50,8 @@ marie-adventure/
 │   └── WinScene.js         # Vitória; high score; restart → GameScene
 ├── audio/
 │   ├── AudioUnlock.js      # Cria window.SFX_AUDIO_CONTEXT; método unlock()
-│   ├── MusicManager.js     # Conjunto de salão em WebAudio; window.MusicManager
-│   └── GameTheme.js        # "Tardes em Lindóia" (Zequinha de Abreu), transcrita da partitura
+│   ├── MusicManager.js     # Instrumentos sintetizados em WebAudio; window.MusicManager
+│   └── GameTheme.js        # "Tardes em Lindóia" em dois arranjos; window.GameMusic
 ├── view3d.js               # Preferência 2D/3D (window.View3D) e carga do mundo 3D
 ├── world3d/                # Visual 3D em Three.js (módulos ES)
 ├── vendor/                 # Three.js e fonte Fredoka, só para o visual 3D
@@ -127,10 +127,6 @@ Se renomear, atualizar nos dois arquivos.
 // Dimensões canônicas — nunca alterar sem revisar todas as cenas
 const GAME_WIDTH  = 480;
 const GAME_HEIGHT = 270;
-
-window.GAME_SETTINGS = {
-    musicEnabled: false,  // usuário ativa pelo toggle na TitleScene
-};
 ```
 
 - Física arcade com `gravity.y = 700`.
@@ -386,7 +382,11 @@ sndMeuSom() {
 - `chords` só existe para o arranjo de 2026 e precisa acompanhar o baixo da partitura, inclusive quando ele muda no meio do compasso
   (`Cm:4 C:2`). Em 1926, todas as notas são da partitura.
 - Ao somar osciladores de mesma altura, um deve ser bem mais fraco: com forças iguais eles se anulam e a nota longa treme.
-- `window.playTheme(fase)` toca o arranjo certo se a música estiver ligada, e não reinicia o que já está tocando.
+- `window.GameMusic`: `play(fase)` toca o arranjo certo se a música estiver ligada, sem reiniciar o que já está tocando; `toggle(fase)` e
+  `on` servem ao botão. **Ligada por padrão**, com a escolha em `localStorage 'marie-music'`.
+- O navegador só libera som depois de um gesto. A música é agendada na tela inicial com o relógio do contexto parado e começa no
+  primeiro toque (`_wake`). Fora da tela ela pausa (`visibilitychange`).
+- O `sumanzada-adventure` usa o mesmo motor e o arranjo de 2026. São cópias: mudança aqui precisa ser levada para lá à mão.
 - Está transposta de Mi♭ para Fá maior, o tom dos efeitos sonoros (`TRANSPOSE`).
 - `registerSong(key, { seconds, parts: { piano, bass, ... } })`, cada nota `{ midi, at, length, velocity }` em segundos.
 - As notas são agendadas só 2,5 s à frente (`_schedule`): agendar a música inteira de uma vez pesa no celular.
@@ -504,11 +504,11 @@ Tamanho da fonte escala com o combo: 14px (normal), 16px (combo ≥3), 18px (com
 | `capy_flat1–2` | capy_flat1–2.png | Capivara pisada |
 | `ground` | ground.png | Tile de chão fase 1 (64×48) |
 | `ground2` | ground2.png | Tile de chão fase 2 (calçada) |
-| `bottle` | bottle.png | Objetivo fase 1 — garrafa Lindoya antiga (316×718 px) |
-| `bottle2` | bottle2.png | Objetivo fase 2 — garrafa Lindóia moderna (102×226 px) |
-| `background` | background.png | Cenário fase 1 (1946 px largura) |
-| `background2` | background2.png | Cenário fase 2 (2972 px largura) |
-| `questionBlock` | question-block.png | Bloco coletável que abre o desafio de perguntas educativo |
+| `bottle` (no 3D, `oldBottle.js`) | bottle.png | Objetivo fase 1 — garrafa Lindoya antiga (316×718 px) |
+| `bottle2` (no 3D, `bottle.js`) | bottle2.png | Objetivo fase 2 — garrafa Lindóia moderna (102×226 px) |
+| `background` | background.png | Cenário 2D da fase 1 (1946 px largura) |
+| `background2` | background2.png | Cenário 2D da fase 2 (2972 px largura) |
+| `questionBlock` (no 3D, `questionBlock.js`) | question-block.png | Bloco coletável que abre o desafio de perguntas educativo |
 | `heart` | gerado via canvas em BootScene | Ícone de vida no HUD |
 
 Para adicionar asset: colocar em `assets/`, adicionar `this.load.image(...)` em `BootScene.preload()`.
@@ -529,7 +529,7 @@ Para adicionar/alterar perguntas: editar `data/quiz.json` e manter `this.load.js
 ## Cache-bust no index.html
 
 Ao modificar qualquer arquivo JS, atualizar o `?v=YYYYMMDD` correspondente em `index.html`.
-Formato: `?v=20260301` (ano 4 dígitos + mês 2 + dia 2).
+Formato: `?v=20260301` (ano 4 dígitos + mês 2 + dia 2). Segunda publicação no mesmo dia: acrescentar uma letra (`?v=20260301b`).
 
 ---
 

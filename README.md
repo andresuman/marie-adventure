@@ -64,7 +64,7 @@ Formato de cada pergunta em `data/quiz.json`:
 ## Áudio
 
 - **SFX** (pulo, passagem limpa, coleta de bloco de perguntas, resposta correta/errada, pisar em capivara, dano, vitória) ativos por padrão em todos os navegadores.
-- **Música de fundo** — *Tardes em Lindóia*, valsa de Zequinha de Abreu em homenagem à cidade, transcrita da partitura original. Bucólica na fase 1 (1926) e animada na fase 2 (2026). Desligada por padrão; ative pelo botão **MÚSICA** na tela inicial antes de jogar.
+- **Música de fundo** — *Tardes em Lindóia*, valsa de Zequinha de Abreu em homenagem à cidade, transcrita da partitura original. Bucólica na fase 1 (1926) e animada na fase 2 (2026). Ligada por padrão, começa no primeiro toque; o botão **MÚSICA** na tela inicial desliga, e a escolha fica salva no navegador.
 
 ## Rodar localmente
 
@@ -83,6 +83,15 @@ http://localhost:8000
 > **Dica:** se o navegador não refletir uma alteração nos arquivos `.js`, faça *hard refresh*:
 > `Cmd+Shift+R` (macOS) / `Ctrl+F5` (Windows/Linux)
 
+## Testes
+
+Só para desenvolvimento: o jogo continua sem build e sem npm. O teste joga as duas fases em um navegador, em 2D e em 3D, e confere a música.
+
+```bash
+cd tests && npm install && npx playwright install chromium
+npm test
+```
+
 ## Requisitos
 
 - Qualquer navegador moderno com suporte à Web Audio API (Chrome, Firefox, Safari, Edge).
@@ -93,7 +102,7 @@ http://localhost:8000
 ```
 marie-adventure/
 ├── index.html              # Ponto de entrada
-├── game.js                 # Configuração do Phaser e GAME_SETTINGS
+├── game.js                 # Configuração do Phaser
 ├── HighScore.js            # Persistência de recorde (localStorage)
 ├── view3d.js               # Escolha do visual (3D ou 2D) e carga do mundo 3D
 ├── data/

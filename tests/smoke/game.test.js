@@ -63,19 +63,26 @@ test('partida em 2D: fase 1, pergunta, fase 2 e vitória, sem baixar o Three.js'
     assert.deepEqual(g.errors, []);
 }));
 
-test('música: o botão liga e desliga, e cada fase toca o seu arranjo', () => withGame({ view: '2d' }, async (g) => {
+test('música: ligada por padrão, o botão desliga e é lembrado, e cada fase toca o seu arranjo', () => withGame({ view: '2d' }, async (g) => {
     const click = async () => {
         await g.page.mouse.click(...await g.game(() => {
             const zone = window.__game.scene.getScene('TitleScene').musicZone, r = window.__game.canvas.getBoundingClientRect();
             return [r.left + zone.x * r.width / 480, r.top + zone.y * r.height / 270];
         }));
     };
-    const sounding = (key) => g.page.waitForFunction(k => window.MusicManager.isPlaying(k) && window.MusicManager._sources.length > 5, key, { timeout: 5000 });
-    await click();
+    const sounding = (key) => g.page.waitForFunction(k => {
+        const M = window.MusicManager;
+        return M.isPlaying(k) && M._sources.length > 5 && M._ac.state === 'running';
+    }, key, { timeout: 5000 });
+    // Ligada por padrão: basta o primeiro toque em qualquer lugar
+    await g.page.mouse.click(480, 200);
     await sounding('tema-1926');
     await click();
     await g.page.waitForTimeout(100);
     assert.deepEqual(await g.game(() => [window.MusicManager._playingKey, window.MusicManager._sources.length]), [null, 0]);
+    await g.page.reload();
+    await g.waitScene('TitleScene');
+    assert.equal(await g.game(() => window.GameMusic.on), false, 'quem desligou continua sem música na próxima visita');
 
     await click();
     await g.startPhase(1);

@@ -1,12 +1,6 @@
 const GAME_WIDTH  = 480;
 const GAME_HEIGHT = 270;
 
-// Configurações globais simples do jogo (pode ser alterado via console)
-window.GAME_SETTINGS = window.GAME_SETTINGS || {
-    // Música desligada por padrão. O jogador liga pelo botão na tela inicial.
-    musicEnabled: false,
-};
-
 const config = {
     type: Phaser.AUTO,
     // Transparente: no visual 3D o mundo é desenhado em um canvas atrás deste (world3d/World3D.js)

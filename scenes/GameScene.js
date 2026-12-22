@@ -133,7 +133,7 @@ class GameScene extends Phaser.Scene {
         this._scheduleNextCapy();
 
         // Cada fase tem o seu arranjo da mesma música
-        if (window.playTheme) window.playTheme(this.level);
+        window.GameMusic.play(this.level);
 
         // Visual 3D (opcional): o mundo passa a copiar o estado desta cena
         window.View3D.attachGame(this);

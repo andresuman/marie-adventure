@@ -182,9 +182,25 @@
 
     Object.keys(ARRANGEMENTS).forEach(key => MM.registerSong(key, arrange(ARRANGEMENTS[key])));
 
-    // Toca o arranjo da fase, se a música estiver ligada. Se ele já estiver tocando, continua de onde está
-    window.playTheme = (level) => {
-        if (!window.GAME_SETTINGS.musicEnabled) return;
-        MM.play(THEMES[level]).catch(() => {});       // sem áudio no aparelho, o jogo segue em silêncio
+    // Música do jogo: ligada por padrão, com a escolha do jogador guardada no navegador
+    const KEY = 'marie-music';
+    let on = true;
+    try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) {}     // sem storage (Safari privado), vale o padrão
+
+    window.GameMusic = {
+        get on() { return on; },
+
+        // Toca o arranjo da fase, se a música estiver ligada. Se ele já estiver tocando, continua de onde está
+        play(level) {
+            if (!on) return;
+            try { MM.play(THEMES[level]); } catch (e) {}       // sem áudio no aparelho, o jogo segue em silêncio
+        },
+
+        toggle(level) {
+            on = !on;
+            try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {}
+            if (on) this.play(level);
+            else MM.stop();
+        },
     };
 })();

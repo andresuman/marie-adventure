@@ -42,6 +42,7 @@ Use separadores visuais `// ── Título ───` para demarcar seções den
 
 O projeto é HTML/JS puro — sem npm, sem bundler, sem transpiler. Não adicione dependências de build.
 Todo novo arquivo `.js` deve ser carregado diretamente no `index.html` via `<script src="...">`.
+Exceção: a pasta `world3d/` (visual 3D) usa módulos ES, carregados por `view3d.js` só quando o 3D está ligado.
 
 ### Cache-bust obrigatório
 
@@ -55,7 +56,7 @@ Ao modificar qualquer arquivo `.js`, atualize o parâmetro `?v=YYYYMMDD` corresp
 <script src="scenes/GameScene.js?v=20260317"></script>
 ```
 
-Sem isso o navegador pode servir a versão antiga do cache.
+Sem isso o navegador pode servir a versão antiga do cache. Os módulos de `world3d/` não usam `?v=`: o GitHub Pages os revalida em cerca de 10 minutos.
 
 ## Como rodar localmente
 
@@ -68,6 +69,17 @@ python3 -m http.server 8000
 Abra `http://localhost:8000` no navegador.
 
 > **Hard refresh** se as mudanças em `.js` não aparecerem: `Cmd+Shift+R` (macOS) / `Ctrl+F5` (Windows/Linux).
+
+## Testes
+
+Rode antes de abrir um pull request (precisa de Node 22 ou mais novo; é só para desenvolvimento):
+
+```bash
+cd tests && npm install && npx playwright install chromium
+npm test
+```
+
+Mudança visual precisa ser conferida nos dois modos, pelo botão **VISUAL** da tela inicial.
 
 ## Como abrir um pull request
 
