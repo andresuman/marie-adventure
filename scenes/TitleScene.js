@@ -2,14 +2,7 @@ class TitleScene extends Phaser.Scene {
     constructor() { super({ key: 'TitleScene' }); }
 
     _ensureMusicStarted() {
-        try {
-            if (!window.MusicManager) return;
-            if (window.GAME_SETTINGS && window.GAME_SETTINGS.musicEnabled === false) return;
-            // Só inicia uma vez (e evita retrigger em hover/click repetidos)
-            if (!window.MusicManager.isPlaying('game-theme')) {
-                window.MusicManager.play('game-theme', { loop: true });
-            }
-        } catch (e) {}
+        if (window.playTheme) window.playTheme(1);
     }
 
     async _ensureAudioUnlocked() {

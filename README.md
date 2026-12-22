@@ -64,7 +64,7 @@ Formato de cada pergunta em `data/quiz.json`:
 ## Áudio
 
 - **SFX** (pulo, passagem limpa, coleta de bloco de perguntas, resposta correta/errada, pisar em capivara, dano, vitória) ativos por padrão em todos os navegadores.
-- **Música de fundo** — *Tardes em Lindóia*, valsa de Zequinha de Abreu em homenagem à cidade, transcrita da partitura original. Desligada por padrão; ative pelo botão **MÚSICA** na tela inicial antes de jogar.
+- **Música de fundo** — *Tardes em Lindóia*, valsa de Zequinha de Abreu em homenagem à cidade, transcrita da partitura original. Bucólica na fase 1 (1926) e animada na fase 2 (2026). Desligada por padrão; ative pelo botão **MÚSICA** na tela inicial antes de jogar.
 
 ## Rodar localmente
 
@@ -108,7 +108,7 @@ marie-adventure/
 │   └── WinScene.js         # Tela de vitória
 ├── audio/
 │   ├── AudioUnlock.js      # Desbloqueio da Web Audio API no mobile
-│   ├── MusicManager.js     # Conjunto de salão: piano, baixo, flauta e clarinete (WebAudio puro)
+│   ├── MusicManager.js     # Toca os instrumentos, todos sintetizados (WebAudio puro)
 │   └── GameTheme.js        # Tardes em Lindóia, transcrita da partitura
 ├── world3d/                # Visual 3D
 │   ├── World3D.js          # Câmera, sombras e cópia do estado do jogo a cada quadro

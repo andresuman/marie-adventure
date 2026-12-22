@@ -379,11 +379,13 @@ sndMeuSom() {
 
 ### Tema e MusicManager
 
-- `GameTheme.js` é a transcrição da valsa: introdução + partes A e B (~1,9 min até repetir; uma parte por fase de 1 min; o Trio
-  da partitura ficou de fora). **Não alterar notas de ouvido**: a
-  fonte é a partitura original. A notação está explicada no topo do arquivo; compasso que não soma 6 colcheias dá erro ao carregar.
-- Está transposta de Mi♭ para Fá maior, o tom dos efeitos sonoros (`TRANSPOSE`). `BPM` muda o andamento; `slow` alonga compassos.
-- `registerSong(key, { seconds, parts: { piano, bass, flute, clarinet } })`, cada nota `{ midi, at, length, velocity }` em segundos.
+- `GameTheme.js` é a transcrição da valsa (introdução + partes A e B; o Trio da partitura ficou de fora). **Não alterar notas de
+  ouvido**: a fonte é a partitura original. A notação está no topo do arquivo; compasso que não soma 6 colcheias dá erro ao carregar.
+- A mesma música tem dois arranjos (`ARRANGEMENTS`): `tema-1926`, bucólico (piano, flauta, clarinete, 100 BPM), nas telas iniciais e na
+  fase 1; `tema-2026`, animado (152 BPM, com bateria, cavaquinho e cordas em `addBand`), na fase 2.
+- `window.playTheme(fase)` toca o arranjo certo se a música estiver ligada, e não reinicia o que já está tocando.
+- Está transposta de Mi♭ para Fá maior, o tom dos efeitos sonoros (`TRANSPOSE`).
+- `registerSong(key, { seconds, parts: { piano, bass, ... } })`, cada nota `{ midi, at, length, velocity }` em segundos.
 - As notas são agendadas só 2,5 s à frente (`_schedule`): agendar a música inteira de uma vez pesa no celular.
 - Timbre em `HARMONICS`, equilíbrio entre instrumentos em `MIX`, volume geral em `_volume`.
 

@@ -63,25 +63,35 @@ test('partida em 2D: fase 1, pergunta, fase 2 e vitória, sem baixar o Three.js'
     assert.deepEqual(g.errors, []);
 }));
 
-test('música: o botão liga e desliga o tema, e as notas são criadas aos poucos', () => withGame({ view: '2d' }, async (g) => {
+test('música: o botão liga e desliga, e cada fase toca o seu arranjo', () => withGame({ view: '2d' }, async (g) => {
     const click = async () => {
         await g.page.mouse.click(...await g.game(() => {
             const zone = window.__game.scene.getScene('TitleScene').musicZone, r = window.__game.canvas.getBoundingClientRect();
             return [r.left + zone.x * r.width / 480, r.top + zone.y * r.height / 270];
         }));
     };
+    const sounding = (key) => g.page.waitForFunction(k => window.MusicManager.isPlaying(k) && window.MusicManager._sources.length > 5, key, { timeout: 5000 });
     await click();
-    await g.page.waitForFunction(() => window.MusicManager._sources.length > 5, null, { timeout: 5000 });
-    const s = await g.game(() => {
-        const M = window.MusicManager, song = M.song('game-theme');
-        return { playing: M.isPlaying('game-theme'), sources: M._sources.length, seconds: song.seconds, notes: song.notes.length, last: Math.max(...song.notes.map(n => n.at + n.length)) };
-    });
-    assert.ok(s.playing);
-    assert.ok(s.sources < 150, `agendou notas demais de uma vez: ${s.sources}`);
-    assert.ok(s.seconds > 100 && s.seconds < 130 && s.last <= s.seconds + 0.01, 'introdução e duas partes, sem nota passando do fim');
+    await sounding('tema-1926');
     await click();
     await g.page.waitForTimeout(100);
-    assert.deepEqual(await g.game(() => [window.MusicManager.isPlaying('game-theme'), window.MusicManager._sources.length]), [false, 0]);
+    assert.deepEqual(await g.game(() => [window.MusicManager._playingKey, window.MusicManager._sources.length]), [null, 0]);
+
+    await click();
+    await g.startPhase(1);
+    await sounding('tema-1926');
+    await g.game(() => { const gs = window.__game.scene.getScene('GameScene'); gs.onReachBottle(gs.marie, gs.bottle); });
+    await sounding('tema-2026');
+    const s = await g.game(() => ({
+        sources: window.MusicManager._sources.length,
+        songs: ['tema-1926', 'tema-2026'].map(k => { const { seconds, notes } = window.MusicManager.song(k); return { seconds, last: Math.max(...notes.map(n => n.at + n.length)) }; }),
+    }));
+    // Agendar a música inteira de uma vez pesaria no celular
+    assert.ok(s.sources < 250, `agendou notas demais de uma vez: ${s.sources}`);
+    s.songs.forEach(({ seconds, last }) => {
+        assert.ok(seconds > 60, `cada arranjo cobre uma fase de 1 minuto: ${seconds} s`);
+        assert.ok(last <= seconds + 0.25, 'nenhuma nota passa do fim');
+    });
     assert.deepEqual(g.errors, []);
 }));
 

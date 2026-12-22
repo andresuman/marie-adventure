@@ -1,7 +1,8 @@
-// Gerenciador de música via WebAudio puro (sem arquivos externos): um pequeno conjunto de salão, com piano, baixo, flauta e clarinete.
+// Gerenciador de música via WebAudio puro (sem arquivos externos): um pequeno conjunto, com piano, baixo, flauta,
+// clarinete, cavaquinho, cordas e bateria.
 // Expõe: window.MusicManager
 //
-// Música registrada: { seconds, parts: { piano: [{ midi, at, length, velocity }], bass: [...], flute: [...], clarinet: [...] } },
+// Música registrada: { seconds, parts: { piano: [{ midi, at, length, velocity }], bass: [...], ..., drums: [{ hit, at, length, velocity }] } },
 // com tempos em segundos. As notas são criadas aos poucos, à medida que tocam: agendar minutos de música de uma vez pesaria no celular.
 (function () {
     const AHEAD = 2.5;          // quantos segundos ficam agendados à frente...
@@ -22,9 +23,16 @@
         bass:     [1, 0.6, 0.3, 0.14, 0.07, 0.03],
         flute:    [1, 0.3, 0.09, 0.03, 0.01],
         clarinet: [1, 0.05, 0.5, 0.06, 0.26, 0.05, 0.12, 0.02, 0.05],
+        cavaquinho: [1, 0.7, 0.55, 0.4, 0.3, 0.22, 0.16, 0.1],
+        strings:  [1, 0.5, 0.33, 0.22, 0.14, 0.08],
     };
+    // Instrumentos de corda batida ou dedilhada, com a duração relativa do som; os demais sustentam a nota
+    const STRUCK = { piano: 1, bass: 1, cavaquinho: 0.22 };
     // Volume de cada instrumento e posição entre as caixas (-1 esquerda, 1 direita)
-    const MIX = { piano: [0.3, -0.12], bass: [0.34, 0], flute: [0.2, 0.28], clarinet: [0.17, 0.25] };
+    const MIX = {
+        piano: [0.3, -0.12], bass: [0.34, 0], flute: [0.2, 0.28], clarinet: [0.17, 0.25],
+        cavaquinho: [0.19, -0.4], strings: [0.075, 0.1], drums: [0.72, 0],
+    };
 
     // Mesa de som: um canal por instrumento, um pouco de eco de sala e um limitador no fim
     function createDesk(ac, volume) {
@@ -52,18 +60,58 @@
                 channel.connect(out);
             }
             out.connect(master); out.connect(room);
+            desk.channels[name] = channel;
+            if (!HARMONICS[name]) return;           // bateria
             const real = new Float32Array(HARMONICS[name].length + 1), imag = new Float32Array(real.length);
             HARMONICS[name].forEach((h, i) => { imag[i + 1] = h; });
-            desk.channels[name] = channel;
             desk.waves[name] = ac.createPeriodicWave(real, imag);
         });
+        // Chiado de 1 s, matéria-prima da caixa e do chocalho
+        desk.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const hiss = desk.noise.getChannelData(0);
+        for (let i = 0; i < hiss.length; i++) hiss[i] = Math.random() * 2 - 1;
         return desk;
     }
 
+    function playDrum(ac, desk, { hit, velocity }, when) {
+        const gain = ac.createGain();
+        let source, last = gain;
+        const fade = (peak, time) => {
+            gain.gain.setValueAtTime(peak * velocity, when);
+            gain.gain.exponentialRampToValueAtTime(0.0001, when + time);
+            return when + time;
+        };
+        let end;
+        if (hit === 'kick') {
+            source = ac.createOscillator();
+            source.frequency.setValueAtTime(130, when);
+            source.frequency.exponentialRampToValueAtTime(48, when + 0.09);
+            end = fade(1, 0.24);
+        } else {
+            // Vassourinha (médio) e chocalho (agudo e curto)
+            const band = ac.createBiquadFilter();
+            source = ac.createBufferSource();
+            source.buffer = desk.noise;
+            band.type = hit === 'snare' ? 'bandpass' : 'highpass';
+            band.frequency.value = hit === 'snare' ? 2300 : 7000;
+            band.Q.value = 0.6;
+            band.connect(gain);
+            last = band;
+            end = fade(hit === 'snare' ? 0.7 : 0.28, hit === 'snare' ? 0.17 : 0.06);
+        }
+        source.connect(last); gain.connect(desk.channels.drums);
+        source.start(when); source.stop(end);
+        source._stopAt = end;
+        source.onended = () => gain.disconnect();
+        return [source];
+    }
+
     // Toca uma nota e devolve os osciladores criados
-    function playNote(ac, desk, name, { midi, length, velocity }, when) {
+    function playNote(ac, desk, name, note, when) {
+        if (name === 'drums') return playDrum(ac, desk, note, when);
+        const { midi, length, velocity } = note;
         const freq = midiToFreq(midi), gain = ac.createGain(), tone = ac.createBiquadFilter(), sources = [];
-        const struck = name === 'piano' || name === 'bass';
+        const struck = STRUCK[name], soft = name === 'strings';
         const end = when + length + (struck ? 0.35 : 0.09);
         const voice = (detune) => {
             const o = ac.createOscillator();
@@ -79,7 +127,7 @@
         gain.gain.setValueAtTime(0.0001, when);
         if (struck) {
             // Martelo: ataque imediato e brilhante, que escurece e some aos poucos. Notas graves duram mais. Duas cordas quase afinadas
-            const decay = Math.max(0.35, 1.5 - (midi - 36) * 0.018);
+            const decay = Math.max(0.35, 1.5 - (midi - 36) * 0.018) * struck;
             tone.frequency.setValueAtTime(Math.min(9000, freq * (5 + velocity * 5)), when);
             tone.frequency.exponentialRampToValueAtTime(Math.max(500, freq * 2.2), when + 0.7);
             gain.gain.linearRampToValueAtTime(velocity, when + 0.006);
@@ -87,13 +135,14 @@
             gain.gain.setTargetAtTime(0.0001, when + length, 0.09);
             voice(-2.5); voice(2.5);
         } else {
-            // Sopro: entra macio, sustenta e ganha vibrato nas notas longas
+            // Sopro e cordas: entram macios, sustentam e o sopro ganha vibrato nas notas longas
             tone.frequency.value = Math.min(7000, freq * 6);
-            gain.gain.linearRampToValueAtTime(velocity * 0.85, when + 0.05);
-            gain.gain.linearRampToValueAtTime(velocity, when + Math.max(0.08, length * 0.5));
+            gain.gain.linearRampToValueAtTime(velocity * 0.85, when + (soft ? 0.16 : 0.05));
+            gain.gain.linearRampToValueAtTime(velocity, when + Math.max(soft ? 0.2 : 0.08, length * 0.5));
             gain.gain.setTargetAtTime(0.0001, when + length - 0.02, 0.03);
-            const o = voice(0);
-            if (length > 0.6) {
+            const o = voice(soft ? -6 : 0);
+            if (soft) voice(6);
+            else if (length > 0.6) {
                 const vibrato = ac.createOscillator(), depth = ac.createGain();
                 vibrato.frequency.value = 5.1;
                 depth.gain.setValueAtTime(0, when + 0.25);
