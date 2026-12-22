@@ -34,14 +34,6 @@ export function buildScenery1926(T, { worldWidth }) {
         });
         city.add(tuft, 0x2a5f34, { x, y: h, z, sx: h * 0.07, sy: h * 0.04, sz: h * 0.07 });
     }
-    // Quaresmeira: copa roxa arredondada, com galhos aparentes. Poucas: é um toque de cor, não o assunto da paisagem
-    function quaresmeira(x, z, h) {
-        const r = h * 0.27, colors = [0xa94bbd, 0xc070cf, 0x8b3a9e];
-        city.add(cyl8, 0x6b5443, { x, y: h * 0.25, z, sx: h * 0.026, sy: h * 0.5, sz: h * 0.026 });
-        [-1, 1].forEach(d => city.add(cyl8, 0x6b5443, { x: x + d * h * 0.1, y: h * 0.52, z, sx: h * 0.016, sy: h * 0.3, sz: h * 0.016, rz: -d * 0.7 }));
-        [[0, 0.8, 0, 0.85], [-0.75, 0.62, 0.1, 0.72], [0.75, 0.64, 0, 0.74], [0.1, 0.62, 0.5, 0.7], [-0.3, 0.76, -0.3, 0.7]].forEach(([dx, y, dz, k], i) =>
-            city.add(blob, colors[i % colors.length], { x: x + dx * r, y: h * y, z: z + dz * r, sx: r * k, sy: r * k * 0.8, sz: r * k, ry: rnd() * 6 }));
-    }
     // Samambaia: folhas que sobem e se curvam até quase o chão
     function fern(x, z, h, color = 0x3f8f3a) {
         for (let i = 0; i < 10; i++) {
@@ -67,7 +59,7 @@ export function buildScenery1926(T, { worldWidth }) {
     for (let i = 0; i < 17; i++) tree(-230 + i * 42 + range(-9, 9), range(-370, -285), range(95, 150));
     for (let i = 0; i < 14; i++) tree(range(-260, 470), range(-520, -430), range(130, 190), pick([0x24592a, 0x2c6630, 0x1f4d26]));
     [[-60, -262], [70, -266], [190, -262], [310, -258], [392, -240]].forEach(([x, z]) => flowers(x, z, 9, 42));
-    quaresmeira(404, -78, 74); araucaria(150, -400, 226); tree(462, -128, 132, 0x3b8c33);
+    araucaria(150, -400, 226); tree(462, -128, 132, 0x3b8c33);
     [[372, -46, 26], [424, -50, 30], [466, -46, 22], [40, -44, 26], [98, -42, 20]].forEach(([x, z, h]) => fern(x, z, h));
     [[410, -56, 9], [424, -60, 7]].forEach(([x, z, r]) => city.add(blob, 0x9a8f80, { x, y: r * 0.4, z, sx: r * 1.4, sy: r, sz: r }));
     bush(452, -58, 13, 0x3b8c33);
@@ -319,8 +311,7 @@ export function buildScenery1926(T, { worldWidth }) {
     [[1518, -350, 190], [1734, -400, 180]].forEach(([x, z, h]) => tree(x, z, h, pick(GREENS)));
     araucaria(1752, -450, 232);      // longe da torre: a cúpula azul precisa do céu atrás
     for (let i = 0; i < 16; i++) tree(range(1500, 1800), range(-560, -460), range(170, 235), pick([0x2c6630, 0x2f7a2c, 0x24592a]));
-    // Uma quaresmeira e samambaias no pé da colina
-    quaresmeira(1692, -96, 58);
+    // Samambaias no pé da colina
     [[1604, -58, 24], [1672, -56, 28], [1744, -60, 26], [1506, -56, 22]].forEach(([x, z, h]) => fern(x, z, h));
     bush(1552, -56, 13, 0x3b8c33); bush(1720, -54, 14, 0x2f7a2c);
 

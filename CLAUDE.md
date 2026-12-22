@@ -74,8 +74,8 @@ O código veio do `sumanzada-adventure`, mas são **projetos independentes**: ca
 - `kit.js`: peças comuns (árvores, ruas, telhados, igreja, céu, água). `scenery1926.js`: fase 1. `scenery.js` e `fountain.js`: fase 2.
   Tudo por código, nas posições (x) da pintura 2D. Formas simples, cores chapadas, sem detalhes miúdos.
 - Fase 1, da esquerda para a direita: lago, rua Santo Antônio (a primeira da cidade) com o Morro Pelado ao fundo, Thermas (antigo
-  balneário), fonte de pedra, Hotel Glória, igreja na colina e lago. Vegetação nativa da Mantiqueira (poucas araucárias, quaresmeira, samambaia),
-  **sem palmeiras** e sem árvores que roubem a atenção (ipês foram tentados e tirados). A garrafa antiga (`oldBottle.js`) é de vidro e escrita **Lindoya**, com y.
+  balneário), fonte de pedra, Hotel Glória, igreja na colina e lago. Vegetação nativa da Mantiqueira (poucas araucárias, samambaia),
+  **sem palmeiras** e sem árvore florida (ipês e quaresmeiras foram tentados e tirados: roubavam a atenção). A garrafa antiga (`oldBottle.js`) é de vidro e escrita **Lindoya**, com y.
 - `models.js`: bloco de pergunta e garrafa viram modelo. **Marie e capivaras são sempre desenho.**
 - `Interface3D.js` redesenha os textos com a fonte Fredoka. Texto novo aparece sozinho; texto com `wordWrap` vira parágrafo com quebra refeita.
   `Graphics` não é copiado: a cena dá a versão 3D em `objeto.draw3D = (ctx) => {...}` (ver `QuizScene`).
