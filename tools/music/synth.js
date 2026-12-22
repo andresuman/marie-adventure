@@ -1,13 +1,6 @@
-// Gerenciador de música via WebAudio puro (sem arquivos externos): um pequeno conjunto, com piano, baixo, flauta,
-// clarinete, cavaquinho, cordas e bateria.
-// Expõe: window.MusicManager
-//
-// Música registrada: { seconds, parts: { piano: [{ midi, at, length, velocity }], bass: [...], ..., drums: [{ hit, at, length, velocity }] } },
-// com tempos em segundos. As notas são criadas aos poucos, à medida que tocam: agendar minutos de música de uma vez pesaria no celular.
+// Sintetizador da música: piano, baixo, flauta, clarinete, cavaquinho, cordas e bateria em WebAudio. O jogo não carrega isto: tocar
+// nota por nota custa caro demais no celular. render.js usa este arquivo para gravar os MP3 de audio/.
 (function () {
-    const AHEAD = 1.5;          // quantos segundos ficam agendados à frente...
-    const TICK = 600;           // ...e de quanto em quanto tempo (ms) se agenda mais
-
     function noteToMidi(note) {
         // Exemplos: C4 (dó central = 60), F#5, Bb3
         const m = /^([A-G])([#b]?)(-?\d+)$/.exec(note);
@@ -106,7 +99,6 @@
         if (source.buffer) source.start(when, Math.random() * 0.7);
         else source.start(when);
         source.stop(end);
-        source._stopAt = end;
         source.onended = () => gain.disconnect();
         return [source];
     }
@@ -165,102 +157,9 @@
             }
         }
         tone.connect(gain); gain.connect(desk.channels[name]);
-        sources.forEach(o => { o._stopAt = end; });
         sources[0].onended = () => gain.disconnect();
         return sources;
     }
 
-    class _MusicManager {
-        constructor() {
-            this._songs = new Map();
-            this._playingKey = null;
-            this._timer = null;
-            this._sources = [];
-            this._volume = 0.18;        // fundo: abaixo dos efeitos sonoros do jogo
-            this.noteToMidi = noteToMidi;
-            this.createDesk = createDesk;       // separados para dar para gravar a música fora do jogo (OfflineAudioContext)
-            this.playNote = playNote;
-        }
-
-        // Junta as partes em uma lista só, em ordem de tempo
-        registerSong(key, { seconds, parts }) {
-            const notes = Object.keys(parts).flatMap(name => parts[name].map(n => ({ ...n, name })));
-            notes.sort((a, b) => a.at - b.at);
-            this._songs.set(key, { seconds, notes });
-        }
-
-        song(key) {
-            return this._songs.get(key);
-        }
-
-        isPlaying(key) {
-            return this._playingKey === key;
-        }
-
-        play(key) {
-            const song = this._songs.get(key);
-            if (!song) throw new Error(`Song not registered: ${key}`);
-            if (this._playingKey === key) return;
-
-            this.stop();
-            this._playingKey = key;
-            if (!this._ac) this._listen(this._ac = new (window.AudioContext || window.webkitAudioContext)());
-
-            // O navegador só libera o som depois de um toque ou tecla. Até lá o relógio do contexto fica parado: a música já fica
-            // agendada e começa sozinha quando ele acordar
-            this._desk = createDesk(this._ac, this._volume);
-            this._start = this._ac.currentTime + 0.1;   // quando começou a volta atual
-            this._next = 0;                             // próxima nota a agendar
-            this._schedule(song);
-            this._wake();
-        }
-
-        _wake() {
-            if (this._playingKey && !document.hidden && this._ac.state !== 'running') this._ac.resume().catch(() => {});
-        }
-
-        _listen(ac) {
-            // Celulares só aceitam alguns destes eventos como gesto, e o iOS volta a bloquear depois de uma ligação: tenta em todos
-            ['pointerdown', 'touchend', 'click', 'keydown'].forEach(e => document.addEventListener(e, () => this._wake(), true));
-            // Fora da tela (outra aba ou aplicativo) a música pausa, junto com o jogo
-            document.addEventListener('visibilitychange', () => {
-                if (document.hidden) ac.suspend().catch(() => {});
-                else this._wake();
-            });
-        }
-
-        stop() {
-            this._playingKey = null;
-            clearTimeout(this._timer);
-            if (!this._desk) return;
-            // Baixa o volume antes de cortar, para não estalar. Notas já agendadas tocariam mesmo assim: é preciso cancelar uma a uma
-            const now = this._ac.currentTime, { master } = this._desk;
-            master.gain.setValueAtTime(this._volume, now);
-            master.gain.linearRampToValueAtTime(0, now + 0.08);
-            this._sources.forEach(o => { try { o.stop(now + 0.09); } catch (e) {} });
-            setTimeout(() => master.disconnect(), 300);
-            this._sources = [];
-            this._desk = null;
-        }
-
-        _schedule(song) {
-            const now = this._ac.currentTime;
-            // Descarta o que já terminou, para a lista não crescer sem fim
-            this._sources = this._sources.filter(o => o._stopAt > now);
-            for (;;) {
-                if (this._next >= song.notes.length) {
-                    this._start += song.seconds;
-                    this._next = 0;
-                }
-                const note = song.notes[this._next], when = this._start + note.at;
-                if (when > now + AHEAD) break;
-                // Se o navegador travar por um instante, nota que já passou é pulada
-                if (when >= now) this._sources.push(...playNote(this._ac, this._desk, note.name, note, when));
-                this._next++;
-            }
-            this._timer = setTimeout(() => this._schedule(song), TICK);
-        }
-    }
-
-    window.MusicManager = new _MusicManager();
+    window.Synth = { noteToMidi, createDesk, playNote };
 })();

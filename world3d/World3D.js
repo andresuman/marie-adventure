@@ -22,7 +22,10 @@ const EYE_HEIGHT   = 112;   // altura do olho acima do chão: o quanto se vê do
 const EYE_DISTANCE = 520;   // distância do olho ao plano da ação: menor = perspectiva mais forte
 const NEAR = 60, FAR = 3000;
 const STROLL_SPEED = 26;    // passeio da câmera nos menus (px/s)
-const MAX_PIXEL_RATIO = 2;  // telas de celular chegam a 3–4: acima de 2 custa caro e não se nota
+// Resolução do 3D, o que mais pesa na placa de vídeo. No celular começa menor, e nos dois diminui sozinha se os quadros atrasarem
+const MAX_PIXEL_RATIO = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
+const TEXT_PIXEL_RATIO = 2; // textos ficam em outro canvas, barato, e continuam nítidos
+const SLOW_FRAME = 24;      // ms por quadro (perto de 40 por segundo) a partir dos quais se reduz a resolução
 
 export class World3D {
     constructor() {
@@ -155,6 +158,7 @@ export class World3D {
 
         this.canvas.style.display = 'block';
         this.ui.show(host.game);
+        this.pace = { last: 0, count: -60, total: 0 };     // os primeiros quadros são de preparação e não contam
         this._fitCanvas();
         this._sync(0, 0);
     }
@@ -188,7 +192,7 @@ export class World3D {
         Object.assign(this.canvas.style, {
             left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
         });
-        this.ui.fit(r, this.renderer.getPixelRatio());
+        this.ui.fit(r, Math.min(window.devicePixelRatio || 1, TEXT_PIXEL_RATIO));
     }
 
     // ── Painéis: um para cada objeto vivo do jogo ─────────────────────────────
@@ -281,5 +285,20 @@ export class World3D {
         });
         this.renderer.render(this.scenery.scene, this.camera);
         this.frames++;
+        this._keepPace();
+    }
+
+    // Mede o ritmo real a cada 60 quadros e baixa a resolução um degrau se o aparelho não estiver acompanhando
+    _keepPace() {
+        const p = this.pace, now = performance.now(), gap = now - p.last;
+        p.last = now;
+        if (gap > 250) return;                      // pausa ou troca de aba, e não lentidão
+        if (++p.count > 0) p.total += gap;
+        if (p.count < 60) return;
+        const ratio = this.renderer.getPixelRatio(), slow = p.total / p.count > SLOW_FRAME;
+        p.count = p.total = 0;
+        if (!slow || ratio <= 1) return;
+        this.renderer.setPixelRatio(Math.max(1, ratio - 0.25));
+        this._fitCanvas();
     }
 }

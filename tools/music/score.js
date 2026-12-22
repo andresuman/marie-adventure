@@ -1,4 +1,4 @@
-// Tema do jogo: "Tardes em Lindóia", valsa lenta de Zequinha de Abreu (1880–1935), composta em homenagem à cidade.
+// Partitura da música do jogo: "Tardes em Lindóia", valsa lenta de Zequinha de Abreu (1880–1935), composta em homenagem à cidade.
 // Transcrita nota a nota da partitura original para piano (Irmãos Vitale, 1930; Instituto Musica Brasilis). Só a música: a letra,
 // de Pinto Martins, não é usada.
 //
@@ -8,8 +8,7 @@
 //
 // A mesma música em dois arranjos: bucólico na fase 1 (1926) e animado na fase 2 (2026). Ver ARRANGEMENTS.
 (function () {
-    const MM = window.MusicManager;
-    if (!MM) return;
+    const { noteToMidi } = window.Synth;
 
     const TRANSPOSE = 2;        // de Mi♭ para Fá maior, o tom dos efeitos sonoros do jogo (passagem limpa, acerto)
 
@@ -69,16 +68,15 @@
     // `solo`: sopro que canta junto com o piano a partir do compasso `from`. `full`: compasso em que entram as cordas e a flauta
     // uma oitava acima, para o arranjo de 2026 crescer
     const ARRANGEMENTS = {
-        'tema-1926': {
+        'tardes-em-lindoia-1926': {
             bpm: 100,
             form: [{ part: INTRO }, { part: A, solo: 'flute', from: 8 }, { part: B, solo: 'clarinet', from: 0 }],
         },
-        'tema-2026': {
+        'tardes-em-lindoia-2026': {
             bpm: 152, modern: true,       // andamento firme (sem `slow`), com bateria, baixo pulsante, cavaquinho e cordas
             form: [{ part: INTRO }, { part: A, solo: 'flute', from: 0, full: 16 }, { part: B, solo: 'clarinet', from: 0, full: 0 }],
         },
     };
-    const THEMES = { 1: 'tema-1926', 2: 'tema-2026' };       // fase → arranjo
 
     const EIGHTHS = 6;
 
@@ -125,7 +123,7 @@
             const add = (name, e, velocity, shift = 0) => e.notes.forEach((note, i) => {
                 const roll = !modern && e.notes.length > 2 ? (i - e.notes.length) * 0.032 : 0;      // acorde de três notas ou mais sobe em arpejo até a melodia, que cai no tempo
                 const at = time(e.bar, e.at);
-                parts[name].push({ midi: MM.noteToMidi(note) + TRANSPOSE + shift, at: at + roll, length: time(e.bar, e.at + e.len) - at - roll, velocity: velocity * level(e.bar) });
+                parts[name].push({ midi: noteToMidi(note) + TRANSPOSE + shift, at: at + roll, length: time(e.bar, e.at + e.len) - at - roll, velocity: velocity * level(e.bar) });
             });
 
             parse(part.melody).forEach(e => {
@@ -133,7 +131,7 @@
                 add('piano', e, joined ? 0.62 : 0.95);
                 if (!e.single) add('piano', e, joined ? 0.3 : 0.42, -12);
                 if (joined) add(solo, e, 0.9);
-                if (e.bar >= full && MM.noteToMidi(e.notes[0]) < 82) add('flute', e, 0.32, 12);      // mais agudo que isso fica estridente
+                if (e.bar >= full && noteToMidi(e.notes[0]) < 82) add('flute', e, 0.32, 12);      // mais agudo que isso fica estridente
             });
             if (modern) addBand(part, chords, full, add, (hit, bar, at, velocity) => parts.drums.push({ hit, at: time(bar, at), length: 0.2, velocity }));
             else {
@@ -180,27 +178,10 @@
         });
     }
 
-    Object.keys(ARRANGEMENTS).forEach(key => MM.registerSong(key, arrange(ARRANGEMENTS[key])));
-
-    // Música do jogo: ligada por padrão, com a escolha do jogador guardada no navegador
-    const KEY = 'marie-music';
-    let on = true;
-    try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) {}     // sem storage (Safari privado), vale o padrão
-
-    window.GameMusic = {
-        get on() { return on; },
-
-        // Toca o arranjo da fase, se a música estiver ligada. Se ele já estiver tocando, continua de onde está
-        play(level) {
-            if (!on) return;
-            try { MM.play(THEMES[level]); } catch (e) {}       // sem áudio no aparelho, o jogo segue em silêncio
-        },
-
-        toggle(level) {
-            on = !on;
-            try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {}
-            if (on) this.play(level);
-            else MM.stop();
-        },
-    };
+    // Cada arranjo como uma lista única de notas, com tempos em segundos
+    window.Songs = {};
+    Object.keys(ARRANGEMENTS).forEach(key => {
+        const { seconds, parts } = arrange(ARRANGEMENTS[key]);
+        window.Songs[key] = { seconds, notes: Object.keys(parts).flatMap(name => parts[name].map(n => ({ ...n, name }))) };
+    });
 })();

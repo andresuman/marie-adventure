@@ -38,10 +38,20 @@ ficam velhos. O mesmo vale para os outros documentos.
 - Marcas reais (carro, garrafa) aparecem sem logotipo.
 - `Interface3D` redesenha os textos sozinho, mas não copia `Graphics`: a cena dá a versão 3D em `objeto.draw3D`.
 
+## Desempenho
+
+O alvo é o celular, e aqui não há um para testar: antes de publicar algo que roda o tempo todo, medir o custo de processador.
+
+- A música é **arquivo gravado**. Tocada nota por nota no aparelho, custava mais que o jogo inteiro e deixou tudo lento.
+- No 3D, o que mais pesa é a resolução. Ela começa menor no celular e baixa sozinha quando os quadros atrasam; os textos ficam em
+  outro canvas e não perdem nitidez.
+- O reflexo do lago redesenha só o que pode aparecer na água.
+
 ## Som
 
-- Efeitos e música usam contextos de áudio separados; não misturar.
-- O navegador só libera som depois de um gesto. A música é agendada com o relógio parado e começa no primeiro toque.
-- A melodia de "Tardes em Lindóia" vem da partitura: **não corrigir de ouvido**. Bateria, cavaquinho e cordas são arranjo e podem mudar.
-- Dois osciladores de mesma altura e mesma força se anulam, e a nota longa treme: um deles deve ser bem mais fraco.
-- Queda de volume com rampa exponencial vai até 0.001, nunca 0.
+- Efeitos usam WebAudio; a música é um elemento de áudio comum, e um só: o iPhone libera o som por elemento.
+- O navegador só libera som depois de um gesto. A primeira tentativa costuma falhar, e o próximo toque tenta de novo.
+- O iPhone ignora mudança de volume em arquivo, então a música já é gravada no nível de fundo.
+- A partitura, o arranjo e o sintetizador ficam em `tools/music/`; depois de mexer, gravar de novo com `render.js`. A melodia de "Tardes
+  em Lindóia" vem da partitura: **não corrigir de ouvido**. Bateria, cavaquinho e cordas são arranjo e podem mudar.
+- Nos efeitos, a queda de volume com rampa exponencial vai até 0.001, nunca 0.

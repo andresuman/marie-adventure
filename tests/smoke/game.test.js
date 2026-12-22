@@ -70,36 +70,26 @@ test('música: ligada por padrão, o botão desliga e é lembrado, e cada fase t
             return [r.left + zone.x * r.width / 480, r.top + zone.y * r.height / 270];
         }));
     };
-    const sounding = (key) => g.page.waitForFunction(k => {
-        const M = window.MusicManager;
-        return M.isPlaying(k) && M._sources.length > 5 && M._ac.state === 'running';
-    }, key, { timeout: 5000 });
+    const player = () => g.game(() => { const a = window.GameMusic.player; return { track: a && a.getAttribute('src'), paused: !a || a.paused }; });
+    const sounding = (year) => g.page.waitForFunction(y => {
+        const a = window.GameMusic.player;
+        return a && !a.paused && a.currentTime > 0.1 && a.src.includes(y);
+    }, year, { timeout: 8000 });
     // Ligada por padrão: basta o primeiro toque em qualquer lugar
     await g.page.mouse.click(480, 200);
-    await sounding('tema-1926');
+    await sounding('1926');
     await click();
-    await g.page.waitForTimeout(100);
-    assert.deepEqual(await g.game(() => [window.MusicManager._playingKey, window.MusicManager._sources.length]), [null, 0]);
+    assert.ok((await player()).paused);
     await g.page.reload();
     await g.waitScene('TitleScene');
-    assert.equal(await g.game(() => window.GameMusic.on), false, 'quem desligou continua sem música na próxima visita');
+    assert.deepEqual([await g.game(() => window.GameMusic.on), (await player()).track], [false, null], 'quem desligou continua sem música e não baixa o arquivo');
 
     await click();
     await g.startPhase(1);
-    await sounding('tema-1926');
+    await sounding('1926');
     await g.game(() => { const gs = window.__game.scene.getScene('GameScene'); gs.onReachBottle(gs.marie, gs.bottle); });
-    await sounding('tema-2026');
-    const s = await g.game(() => ({
-        sources: window.MusicManager._sources.length,
-        songs: ['tema-1926', 'tema-2026'].map(k => { const { seconds, notes } = window.MusicManager.song(k); return { seconds, last: Math.max(...notes.map(n => n.at + n.length)) }; }),
-    }));
-    // Agendar a música inteira de uma vez pesaria no celular
-    assert.ok(s.sources < 250, `agendou notas demais de uma vez: ${s.sources}`);
-    s.songs.forEach(({ seconds, last }) => {
-        assert.ok(seconds > 60, `cada arranjo cobre uma fase de 1 minuto: ${seconds} s`);
-        assert.ok(last <= seconds + 0.25, 'nenhuma nota passa do fim');
-    });
-    assert.deepEqual(g.errors, []);
+    await sounding('2026');
+    assert.deepEqual(g.errors.filter(e => !/requisição falhou.*mp3/.test(e)), []);       // trocar de música cancela o download da anterior
 }));
 
 test('visual 3D: o botão troca na hora e as duas fases acompanham a partida', () => withGame({}, async (g) => {
