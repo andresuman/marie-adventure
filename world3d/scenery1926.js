@@ -249,14 +249,14 @@ export function buildScenery1926(T, { worldWidth }) {
             [-1, 1].forEach(d => city.box(x + d * w * 0.4, y, z + dz, w * 0.22, h, 5, ROCK));
             city.add(new T.TorusGeometry(w * 0.4, w * 0.11, 5, 10, Math.PI), ROCK_LIGHT, { x, y: y + h, z: z + dz, sz: 2 });
             city.box(x, y, z + dz - 1, w * 0.6, h + w * 0.25, 1.6, 0x7fcdf0);
-            jets.push([x, y + 1, z + dz + 3, h * 0.95]);
+            jets.push({ x, y: y + 1, z: z + dz + 3, h: h * 0.8, fall: { w: w * 0.58, h: h + w * 0.2 } });
         };
         basin(cx, 0, 0, 60, 20, 6); basin(cx - 26, 4, -8, 24, 12, 7); basin(cx + 26, 4, -8, 24, 12, 7); basin(cx, 6, -10, 20, 12, 12);
         niche(cx - 38, 11, -13, 15, 15); niche(cx - 17, 12, -16, 16, 25); niche(cx + 17, 12, -16, 16, 25); niche(cx + 38, 11, -13, 15, 15);
         // Coluna do meio
         city.add(cyl8, ROCK, { x: cx, y: 30, z: z - 10, sx: 4, sy: 26, sz: 4 });
         city.add(cyl20, ROCK_LIGHT, { x: cx, y: 42, z: z - 10, sx: 11, sy: 3, sz: 9 });
-        jets.push([cx, 43, z - 10, 17]);
+        jets.push({ x: cx, y: 43, z: z - 10, h: 17 });
     }
 
     // ── Hotel Glória: enxaimel, com duas empenas altas e a torre de canto (x 1290–1510) ──
@@ -382,23 +382,58 @@ export function buildScenery1926(T, { worldWidth }) {
     // Serras arredondadas ao longe, à direita, já azuladas pela distância
     [[1790, -1420, 420, 330], [2150, -1460, 460, 370]].forEach(([x, z, w, h]) => city.add(hill, 0x4f7f6a, { x, y: 0, z, sx: w, sy: h, sz: 160 }));
 
-    const spray = fountainJets(T, jets);
+    const spray = stoneFountainWater(T, jets);
     const stage = finish({ from: -300, to: 2300, animate: spray.update });
     stage.scene.add(spray.root);
     return stage;
 }
 
-// Jatos baixos da fonte de pedra: sobem e descem de leve, sem dança
-function fountainJets(T, jets) {
-    const geo = new T.LatheGeometry([[2.4, 0], [1.5, 0.4], [1.2, 0.8], [0, 1]].map(([r, y]) => new T.Vector2(r, y)), 7);
-    const root = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ color: 0xf2fbff, transparent: true, opacity: 0.8, depthWrite: false }), jets.length);
-    root.boundingSphere = new T.Sphere(new T.Vector3(jets[0][0], 30, jets[0][2]), 160);
+// Água em movimento da fonte de pedra: jatos baixos que respiram, água escorrendo dentro dos arcos e gotas que caem nas bacias.
+// Discreta de propósito: a fonte dançante é a atração da fase 2
+function stoneFountainWater(T, jets) {
+    const arches = jets.filter(j => j.fall), root = new T.Group();
+    const layer = (geometry, count, material) => {
+        const mesh = new T.InstancedMesh(geometry, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, ...material }), count);
+        mesh.boundingSphere = new T.Sphere(new T.Vector3(jets[0].x, 30, jets[0].z), 160);
+        root.add(mesh);
+        return mesh;
+    };
+    // Faixas claras que descem: a textura rola, a peça fica parada
+    const streaks = canvasTexture(T, 64, 128, (g) => {
+        g.fillStyle = '#6cc2ec'; g.fillRect(0, 0, 64, 128);
+        [[3, 0, 70], [12, 50, 60], [20, 10, 46], [29, 74, 50], [37, 20, 74], [46, 88, 34], [54, 34, 58], [60, 96, 30]].forEach(([x, y, len], i) => {
+            g.fillStyle = i % 2 ? '#ffffff' : '#c9ecfb';
+            [0, -128].forEach(wrap => g.fillRect(x, y + wrap, 5, len));
+        });
+    });
+    streaks.wrapT = T.RepeatWrapping;
+    const falls = layer(new T.PlaneGeometry(1, 1), arches.length, { map: streaks, opacity: 0.95 });
     const m = new T.Matrix4();
+    arches.forEach(({ x, y, z, fall }, i) => falls.setMatrixAt(i, m.makeScale(fall.w, fall.h, 1).setPosition(x, y + fall.h / 2, z - 1.6)));
+
+    const column = new T.LatheGeometry([[2.4, 0], [1.5, 0.4], [1.2, 0.8], [0, 1]].map(([r, y]) => new T.Vector2(r, y)), 7);
+    const jet = layer(column, jets.length, { color: 0xf2fbff, opacity: 0.8 });
+    // Gotas: do jato do meio, em volta toda, até a bacia; dos arcos, um salto curto para a frente
+    const drops = [];
+    jets.forEach((j, n) => {
+        for (let i = 0; i < (j.fall ? 5 : 14); i++) {
+            const a = j.fall ? (i / 4 - 0.5) * 2 : i / 14 * Math.PI * 2;
+            drops.push(j.fall
+                ? { ...j, dx: a * j.fall.w * 0.55, dz: 7 + (i % 2) * 2, top: j.h, drop: j.h + 3, phase: i * 0.37 + n * 0.21 }
+                : { ...j, dx: Math.sin(a) * 15, dz: Math.cos(a) * 11, top: j.h, drop: j.h + 23, phase: i * 0.61 });
+        }
+    });
+    const drop = layer(new T.OctahedronGeometry(1.15, 0), drops.length, { color: 0xffffff, opacity: 0.95 });
     return {
         root,
         update(t) {
-            jets.forEach(([x, y, z, h], i) => root.setMatrixAt(i, m.makeScale(1, h * (0.92 + 0.12 * Math.sin(t * 5 + i * 1.9)), 1).setPosition(x, y, z)));
-            root.instanceMatrix.needsUpdate = true;
+            streaks.offset.y = (t * 0.9) % 1;
+            jets.forEach(({ x, y, z, h }, i) => jet.setMatrixAt(i, m.makeScale(1, h * (0.86 + 0.18 * Math.sin(t * 5 + i * 1.9)), 1).setPosition(x, y, z)));
+            drops.forEach(({ x, y, z, dx, dz, top, drop: fall, phase }, i) => {
+                const k = (t * 0.95 + phase) % 1;         // 0 = no alto do jato, 1 = na água
+                drop.setMatrixAt(i, m.makeScale(0.9, 1.5, 0.9).setPosition(x + dx * k, y + top + 5 * k - (fall + 5) * k * k, z + dz * k));
+            });
+            jet.instanceMatrix.needsUpdate = drop.instanceMatrix.needsUpdate = true;
         },
     };
 }
