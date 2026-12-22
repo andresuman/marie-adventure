@@ -34,17 +34,14 @@ export function buildScenery1926(T, { worldWidth }) {
         });
         city.add(tuft, 0x2a5f34, { x, y: h, z, sx: h * 0.07, sy: h * 0.04, sz: h * 0.07 });
     }
-    // Árvores de flor: copa arredondada em dois tons, com galhos aparentes. Ipê-amarelo e quaresmeira florescem por volta de agosto,
-    // mês da visita de Marie Curie
-    function blossom(x, z, h, colors) {
-        const r = h * 0.27;
+    // Quaresmeira: copa roxa arredondada, com galhos aparentes. Poucas: é um toque de cor, não o assunto da paisagem
+    function quaresmeira(x, z, h) {
+        const r = h * 0.27, colors = [0xa94bbd, 0xc070cf, 0x8b3a9e];
         city.add(cyl8, 0x6b5443, { x, y: h * 0.25, z, sx: h * 0.026, sy: h * 0.5, sz: h * 0.026 });
         [-1, 1].forEach(d => city.add(cyl8, 0x6b5443, { x: x + d * h * 0.1, y: h * 0.52, z, sx: h * 0.016, sy: h * 0.3, sz: h * 0.016, rz: -d * 0.7 }));
         [[0, 0.8, 0, 0.85], [-0.75, 0.62, 0.1, 0.72], [0.75, 0.64, 0, 0.74], [0.1, 0.62, 0.5, 0.7], [-0.3, 0.76, -0.3, 0.7]].forEach(([dx, y, dz, k], i) =>
             city.add(blob, colors[i % colors.length], { x: x + dx * r, y: h * y, z: z + dz * r, sx: r * k, sy: r * k * 0.8, sz: r * k, ry: rnd() * 6 }));
     }
-    const ipe = (x, z, h) => blossom(x, z, h, [0xf7c71e, 0xeab010]);
-    const quaresmeira = (x, z, h) => blossom(x, z, h, [0xa94bbd, 0xc070cf, 0x8b3a9e]);
     // Samambaia: folhas que sobem e se curvam até quase o chão
     function fern(x, z, h, color = 0x3f8f3a) {
         for (let i = 0; i < 10; i++) {
@@ -70,7 +67,7 @@ export function buildScenery1926(T, { worldWidth }) {
     for (let i = 0; i < 17; i++) tree(-230 + i * 42 + range(-9, 9), range(-370, -285), range(95, 150));
     for (let i = 0; i < 14; i++) tree(range(-260, 470), range(-520, -430), range(130, 190), pick([0x24592a, 0x2c6630, 0x1f4d26]));
     [[-60, -262], [70, -266], [190, -262], [310, -258], [392, -240]].forEach(([x, z]) => flowers(x, z, 9, 42));
-    araucaria(452, -100, 196); quaresmeira(404, -78, 78); araucaria(-40, -270, 190); araucaria(150, -400, 240); ipe(262, -262, 104);
+    quaresmeira(404, -78, 74); araucaria(150, -400, 226); tree(462, -128, 132, 0x3b8c33);
     [[372, -46, 26], [424, -50, 30], [466, -46, 22], [40, -44, 26], [98, -42, 20]].forEach(([x, z, h]) => fern(x, z, h));
     [[410, -56, 9], [424, -60, 7]].forEach(([x, z, r]) => city.add(blob, 0x9a8f80, { x, y: r * 0.4, z, sx: r * 1.4, sy: r, sz: r }));
     bush(452, -58, 13, 0x3b8c33);
@@ -119,7 +116,7 @@ export function buildScenery1926(T, { worldWidth }) {
     // Cerca de ripas entre as casas
     for (let i = 0; i < 5; i++) city.box(727 + i * 3.4, 0, -118, 2.6, 34, 1.4, 0xb9b1a2);
     [[896, -118, 26], [918, -120, 32], [1052, -112, 34], [1070, -96, 26]].forEach(([x, z, h]) => fern(x, z, h));
-    quaresmeira(908, -150, 82); araucaria(690, -250, 190); ipe(800, -236, 128); araucaria(925, -262, 205); araucaria(588, -330, 205);
+    tree(908, -158, 88, 0x2f7a2c); araucaria(925, -262, 196);
     tree(1052, -205, 150, 0x3b8c33); tree(1030, -262, 190, 0x2d6f38);
     for (let i = 0; i < 22; i++) tree(range(560, 1075), range(-420, -270), range(85, 135));
     fordT(700, -78);
@@ -231,10 +228,10 @@ export function buildScenery1926(T, { worldWidth }) {
             kiosk(cx + d * (W / 2 - 10), back - 2, 30, 52, 17);
         });
     }
-    // Encosta com araucárias atrás das Thermas
+    // Encosta com mata e duas araucárias atrás das Thermas
     city.add(hill, 0x4f8a3a, { x: 1165, y: 0, z: -560, sx: 230, sy: 128, sz: 170 });
-    [[1078, 205], [1116, 178], [1150, 214], [1192, 186], [1230, 208], [1268, 176]].forEach(([x, h], i) => araucaria(x, -415 - (i % 2) * 24, h));
-    for (let i = 0; i < 9; i++) tree(1072 + i * 26, range(-400, -385), range(66, 92));
+    araucaria(1116, -430, 204); araucaria(1156, -452, 180);
+    for (let i = 0; i < 13; i++) tree(1068 + i * 18, range(-430, -385), range(78, 128));
 
     // ── Fonte de pedra da praça (x 1262–1378) ─────────────────────────────────
     section(4);
@@ -306,7 +303,6 @@ export function buildScenery1926(T, { worldWidth }) {
         box(-14, 0, F + 12, 30, 24, 18, PLASTER); box(-14, 0, F + 21.4, 15, 18, 1.4, TIMBER);
         put(gable, ROOF, -14, 24, F + 12, 40, 19, 24); put(gable, PLASTER, -14, 24.6, F + 24.2, 29, 14, 1);
     }
-    quaresmeira(1296, -196, 66); ipe(1500, -200, 84);
     [1330, 1450, 1492].forEach(x => bush(x, -190, 10, 0x6f9a34));
 
     // ── Igreja na colina (x 1500–1770) ────────────────────────────────────────
@@ -321,10 +317,10 @@ export function buildScenery1926(T, { worldWidth }) {
         if (Math.abs(a + 0.45) > 0.2) city.box(x, HILL.y - 1, zz, 2.4, 10, 2.4, WHITE);
     }
     [[1518, -350, 190], [1734, -400, 180]].forEach(([x, z, h]) => tree(x, z, h, pick(GREENS)));
-    araucaria(1486, -440, 226); araucaria(1752, -450, 238); araucaria(1806, -390, 196);      // longe da torre: a cúpula azul precisa do céu atrás
+    araucaria(1752, -450, 232);      // longe da torre: a cúpula azul precisa do céu atrás
     for (let i = 0; i < 16; i++) tree(range(1500, 1800), range(-560, -460), range(170, 235), pick([0x2c6630, 0x2f7a2c, 0x24592a]));
-    // Quaresmeiras e samambaias no pé da colina
-    [[1534, -104, 56], [1692, -96, 62]].forEach(([x, z, h]) => quaresmeira(x, z, h));
+    // Uma quaresmeira e samambaias no pé da colina
+    quaresmeira(1692, -96, 58);
     [[1604, -58, 24], [1672, -56, 28], [1744, -60, 26], [1506, -56, 22]].forEach(([x, z, h]) => fern(x, z, h));
     bush(1552, -56, 13, 0x3b8c33); bush(1720, -54, 14, 0x2f7a2c);
 
@@ -332,7 +328,7 @@ export function buildScenery1926(T, { worldWidth }) {
     section(7);
     for (let i = 0; i < 15; i++) tree(1800 + i * 34 + range(-9, 9), range(-370, -290), range(80, 135));
     flowers(1850, -46, 9, 32); flowers(1930, -48, 9, 34); flowers(1950, -250, 12, 70);
-    ipe(1784, -124, 116); araucaria(1996, -300, 215); [[1800, -50, 22], [1902, -48, 24], [1960, -52, 28]].forEach(([x, z, h]) => fern(x, z, h));
+    tree(1784, -130, 104, 0x3b8c33); [[1800, -50, 22], [1902, -48, 24], [1960, -52, 28]].forEach(([x, z, h]) => fern(x, z, h));
     for (let i = 0; i < 10; i++) tree(range(2010, 2300), range(-250, -70), range(100, 160));
 
     // ── Morro Pelado e serras ─────────────────────────────────────────────────
