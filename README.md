@@ -1,6 +1,6 @@
 # A Aventura de Marie Curie
 
-Jogo 2D de plataforma + desafio de perguntas educativo em **Phaser 3** (HTML/JS puro), rodando direto no navegador — sem instalação, sem dependências de build.
+Jogo de plataforma, com visual 3D ou 2D, + desafio de perguntas educativo em **Phaser 3** (HTML/JS puro), rodando direto no navegador — sem instalação, sem dependências de build.
 
 Criado para celebrar os **100 anos da visita de Marie Curie a Águas de Lindóia** (1926–2026). Ajude a cientista a correr pelas ruas da cidade termal, desviar das capivaras, coletar blocos de perguntas com curiosidades históricas e chegar até a garrafa de água antes que o tempo acabe — em **duas fases**: Thermas de Lindoya (1926) e Águas de Lindóia (2026).
 
@@ -52,6 +52,15 @@ Formato de cada pergunta em `data/quiz.json`:
 }
 ```
 
+## Visual 3D ou 2D
+
+- O jogo abre em **3D**. O botão **VISUAL**, na tela inicial, troca para o 2D em pixel art, e a escolha fica salva no navegador.
+- As regras, os personagens e as perguntas são os mesmos nos dois.
+- **Fase 1 (1926):** rua Santo Antônio com um Ford da época, Morro Pelado, Thermas, Hotel Glória e a igreja de cúpula azul.
+- **Fase 2 (2026):** portal, letreiro, praça com a fonte dançante, Hotel Panorama e Balneário.
+- Se o aparelho não suportar 3D (WebGL2), o jogo passa sozinho para o 2D.
+- O cenário é feito por código com Three.js, sem arquivos de modelo.
+
 ## Áudio
 
 - **SFX** (pulo, passagem limpa, coleta de bloco de perguntas, resposta correta/errada, pisar em capivara, dano, vitória) ativos por padrão em todos os navegadores.
@@ -86,6 +95,7 @@ marie-adventure/
 ├── index.html              # Ponto de entrada
 ├── game.js                 # Configuração do Phaser e GAME_SETTINGS
 ├── HighScore.js            # Persistência de recorde (localStorage)
+├── view3d.js               # Escolha do visual (3D ou 2D) e carga do mundo 3D
 ├── data/
 │   └── quiz.json           # Banco de perguntas por fase
 ├── scenes/
@@ -100,6 +110,19 @@ marie-adventure/
 │   ├── AudioUnlock.js      # Desbloqueio da Web Audio API no mobile
 │   ├── MusicManager.js     # Motor de música chiptune (WebAudio puro)
 │   └── GameTheme.js        # Melodia da fase (valsa chiptune)
+├── world3d/                # Visual 3D
+│   ├── World3D.js          # Câmera, sombras e cópia do estado do jogo a cada quadro
+│   ├── Interface3D.js      # Textos, botões e tela de perguntas com letra nítida
+│   ├── kit.js              # Peças comuns aos cenários: árvores, ruas, telhados, igreja, água
+│   ├── scenery1926.js      # Cenário da fase 1
+│   ├── scenery.js          # Cenário da fase 2
+│   ├── fountain.js         # Fonte dançante da fase 2
+│   ├── models.js           # Escolhe o modelo 3D de cada objeto
+│   ├── questionBlock.js    # Bloco de pergunta
+│   ├── bottle.js           # Garrafa Lindóia de hoje
+│   └── oldBottle.js        # Garrafa Lindoya antiga
+├── vendor/                 # Three.js e fonte Fredoka, só para o visual 3D
+├── tests/                  # Teste automático no navegador
 ├── assets/                 # Sprites, cenário e bloco de perguntas (PNG)
 └── docs/                   # Referências visuais e spritesheets originais
 ```
@@ -112,3 +135,5 @@ Contribuições são bem-vindas — veja o [guia de contribuição](CONTRIBUTING
 ## Créditos
 
 - Engine: [Phaser 3](https://phaser.io/) v3.60
+- Visual 3D: [Three.js](https://threejs.org/) 0.185
+- Fonte do visual 3D: [Fredoka](https://fonts.google.com/specimen/Fredoka) (SIL OFL 1.1)
