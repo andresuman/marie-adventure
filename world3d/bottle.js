@@ -48,7 +48,7 @@ function labelTexture() {
 // Material de coisa transparente: quase invisível de frente e mais opaco onde a superfície vira de lado. É o contorno que
 // faz ler "plástico" e "água"; cor no meio faria parecer produto de limpeza
 // `shine`: luz nas partes voltadas para cima, que desenha os frisos e o ombro
-function clear({ color, center, edge, power = 2.4, shine = 0, side = THREE.FrontSide }) {
+export function clear({ color, center, edge, power = 2.4, shine = 0, side = THREE.FrontSide }) {
     return new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, side,
         uniforms: { color: { value: new THREE.Color(color) }, center: { value: center }, edge: { value: edge }, power: { value: power }, shine: { value: shine } },

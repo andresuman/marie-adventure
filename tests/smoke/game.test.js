@@ -18,6 +18,30 @@ const openQuiz = async (g) => {
     await g.waitScene('QuizScene');
 };
 
+// O mundo 3D copia a partida: Marie no mesmo ponto da tela que no Phaser, modelos certos e peso que um celular aguenta
+const checkPhase = async (g) => {
+    await g.page.waitForFunction(() => window.View3D.world.host && window.View3D.world.host.scene.key === 'GameScene', null, { timeout: 10000 });
+    await g.game(() => window.__game.scene.getScene('GameScene').spawnCapybara(400));
+    const s = await g.game(() => new Promise(done => {
+        const gs = window.__game.scene.getScene('GameScene'), world = window.View3D.world;
+        gs.events.once('render', () => setTimeout(() => gs.events.once('render', () => {
+            // Projeta o painel da Marie: tem que cair no mesmo ponto da tela que o sprite do Phaser
+            const p = world.panels.get(gs.marie).mesh.position.clone().setZ(0).project(world.camera);
+            done({
+                projected: [(p.x + 1) * 240, (1 - p.y) * 135],
+                expected: [gs.marie.x - gs.cameras.main.scrollX, gs.marie.y],
+                models: [gs.bottle, gs.collectibles.getChildren()[0], gs.capybaras.getChildren()[0], gs.marie].map(o => !!world.panels.get(o).model),
+                triangles: world.renderer.info.render.triangles,
+                hidden2D: !gs.marie.visible && !gs.backdrop.visible,
+            });
+        }), 200));
+    }));
+    s.projected.forEach((v, i) => assert.ok(Math.abs(v - s.expected[i]) < 0.5, `painel em ${s.projected}, sprite em ${s.expected}`));
+    assert.deepEqual(s.models, [true, true, false, false], 'garrafa e bloco são modelos 3D; capivara e Marie seguem em imagem');
+    assert.ok(s.triangles < 250000, `cena pesada demais para celular: ${s.triangles} triângulos`);
+    assert.ok(s.hidden2D, 'o desenho 2D deve ficar escondido');
+};
+
 test('partida em 2D: fase 1, pergunta, fase 2 e vitória, sem baixar o Three.js', () => withGame({ view: '2d' }, async (g) => {
     await g.page.keyboard.press('Space');
     await g.waitScene('GameScene');
@@ -39,7 +63,7 @@ test('partida em 2D: fase 1, pergunta, fase 2 e vitória, sem baixar o Three.js'
     assert.deepEqual(g.errors, []);
 }));
 
-test('visual 3D: o botão troca na hora e a fase 2 acompanha a partida', () => withGame({}, async (g) => {
+test('visual 3D: o botão troca na hora e as duas fases acompanham a partida', () => withGame({}, async (g) => {
     await g.page.waitForFunction(() => window.View3D.world && window.View3D.world.frames > 1, null, { timeout: 20000 });
     const clickVisual = async () => {
         const at = await g.game(() => {
@@ -56,27 +80,11 @@ test('visual 3D: o botão troca na hora e a fase 2 acompanha a partida', () => w
     await clickVisual();
     assert.equal(await g.host(), 'TitleScene');
 
-    await g.startPhase(2);
-    await g.page.waitForFunction(() => window.View3D.world.host && window.View3D.world.host.scene.key === 'GameScene', null, { timeout: 10000 });
-    await g.game(() => window.__game.scene.getScene('GameScene').spawnCapybara(400));
-    const s = await g.game(() => new Promise(done => {
-        const gs = window.__game.scene.getScene('GameScene'), world = window.View3D.world;
-        gs.events.once('render', () => setTimeout(() => gs.events.once('render', () => {
-            // Projeta o painel da Marie: tem que cair no mesmo ponto da tela que o sprite do Phaser
-            const p = world.panels.get(gs.marie).mesh.position.clone().setZ(0).project(world.camera);
-            done({
-                projected: [(p.x + 1) * 240, (1 - p.y) * 135],
-                expected: [gs.marie.x - gs.cameras.main.scrollX, gs.marie.y],
-                models: [gs.bottle, gs.collectibles.getChildren()[0], gs.capybaras.getChildren()[0], gs.marie].map(o => !!world.panels.get(o).model),
-                triangles: world.renderer.info.render.triangles,
-                hidden2D: !gs.marie.visible && !gs.backdrop.visible,
-            });
-        }), 200));
-    }));
-    s.projected.forEach((v, i) => assert.ok(Math.abs(v - s.expected[i]) < 0.5, `painel em ${s.projected}, sprite em ${s.expected}`));
-    assert.deepEqual(s.models, [true, true, false, false], 'garrafa e bloco são modelos 3D; capivara e Marie seguem em imagem');
-    assert.ok(s.triangles < 250000, `cena pesada demais para celular: ${s.triangles} triângulos`);
-    assert.ok(s.hidden2D, 'o desenho 2D deve ficar escondido');
+    await g.startPhase(1);
+    await checkPhase(g);
+    await g.game(() => { const gs = window.__game.scene.getScene('GameScene'); gs.onReachBottle(gs.marie, gs.bottle); });
+    await g.page.waitForFunction(() => window.__game.scene.getScene('GameScene').level === 2 && window.__game.scene.isActive('GameScene'), null, { timeout: 8000 });
+    await checkPhase(g);
 
     // A pergunta abre por cima, e errar devolve à partida em 3D
     await openQuiz(g);

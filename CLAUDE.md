@@ -68,10 +68,13 @@ O Phaser continua dono do jogo (física, regras, toque, sons). O Three.js só de
 O código veio do `sumanzada-adventure`, mas são **projetos independentes**: cada um tem a sua cópia, e melhoria em um não chega sozinha ao outro.
 
 - 3D é o padrão; a escolha fica em `localStorage 'marie-view'`. Sem WebGL2, sem download ou com contexto perdido, segue em 2D.
-- **Por enquanto só a fase 2 e as telas têm 3D.** A fase 1 (cidade de 1926) segue em 2D até ganhar cenário próprio.
+- Cada fase tem o seu cenário (`STAGES` em `World3D.js`), montado na primeira vez em que aparece.
 - Telas chamam `View3D.attachMenu(cena, {...})`; a partida, `View3D.attachGame(this)` no fim do `create()`.
 - 1 unidade = 1 px do jogo, y = 0 é o topo do chão, z = 0 é o plano da ação. **Não inclinar nem girar a câmera**: a projeção faz z = 0 cair nos 480×270.
-- `scenery.js` e `fountain.js`: cenário por código, nas posições (x) da pintura 2D. Formas simples, cores chapadas, sem detalhes miúdos.
+- `kit.js`: peças comuns (árvores, ruas, telhados, igreja, céu, água). `scenery1926.js`: fase 1. `scenery.js` e `fountain.js`: fase 2.
+  Tudo por código, nas posições (x) da pintura 2D. Formas simples, cores chapadas, sem detalhes miúdos.
+- Fase 1, da esquerda para a direita: lago, rua Santo Antônio (a primeira da cidade) com o Morro Pelado ao fundo, Thermas (antigo
+  balneário), fonte de pedra, Hotel Glória, igreja na colina e lago. A garrafa antiga (`oldBottle.js`) é de vidro e escrita **Lindoya**, com y.
 - `models.js`: bloco de pergunta e garrafa viram modelo. **Marie e capivaras são sempre desenho.**
 - `Interface3D.js` redesenha os textos com a fonte Fredoka. Texto novo aparece sozinho; texto com `wordWrap` vira parágrafo com quebra refeita.
   `Graphics` não é copiado: a cena dá a versão 3D em `objeto.draw3D = (ctx) => {...}` (ver `QuizScene`).

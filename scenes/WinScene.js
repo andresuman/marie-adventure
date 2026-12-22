@@ -16,7 +16,7 @@ class WinScene extends Phaser.Scene {
         const backdrop = this.add.rectangle(W/2, H/2, W, H, 0x5c94fc);
         const overlay  = this.add.rectangle(W/2, H/2, W, H, 0x002210, 0.90);
         window.View3D.attachMenu(this, {
-            flat: [backdrop], overlay, x: 2910,
+            flat: [backdrop], overlay, stage: 2, x: 2910,
             actors: [
                 { frames: ['marie_walk1', 'marie_walk2', 'marie_walk3', 'marie_walk4'], scale: MARIE_SCALE, screenX: 72, hop: 26, order: 4 },
                 { frames: ['bottle2'], scale: 0.48, screenX: 412, sink: 0.03 },

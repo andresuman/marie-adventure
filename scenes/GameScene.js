@@ -132,8 +132,8 @@ class GameScene extends Phaser.Scene {
         this._showPhaseAnnouncement();
         this._scheduleNextCapy();
 
-        // Visual 3D (opcional): por enquanto só a fase 2 tem cenário
-        if (this.level === 2) window.View3D.attachGame(this);
+        // Visual 3D (opcional): o mundo passa a copiar o estado desta cena
+        window.View3D.attachGame(this);
     }
 
     update() {
@@ -433,7 +433,7 @@ class GameScene extends Phaser.Scene {
         this.sndGameOver();
         this.time.delayedCall(GAMEOVER_DELAY, () => {
             this.scene.stop('HUDScene');
-            this.scene.start('GameOverScene', { score: this.score, time: this.gameTime });
+            this.scene.start('GameOverScene', { score: this.score, time: this.gameTime, level: this.level });
         });
     }
 

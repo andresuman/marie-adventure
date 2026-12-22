@@ -1,0 +1,392 @@
+// Cenário da fase 1: a Thermas de Lindoya de 1926, estilizada. Low-poly, todo por código, nas mesmas posições (x) da pintura do
+// visual 2D (assets/background.png), com as formas tiradas de fotos da cidade. As peças comuns vêm de kit.js.
+//
+// Da esquerda para a direita: lago, rua Santo Antônio (a primeira da cidade) com o Morro Pelado ao fundo, Thermas (o antigo
+// balneário), fonte de pedra, Hotel Glória, igreja na colina e o outro lago.
+import { createKit, canvasTexture, C, GREENS } from './kit.js';
+
+export function buildScenery1926(T, { worldWidth }) {
+    const {
+        city, land, section, range, pick, finish, blob, cone6, cyl8, cyl20, frond, hill, tree, pine, palm, bush,
+        street, streetStrip, paved, place, gable, tiles, longRoof, church,
+    } = createKit(T, {
+        worldWidth,
+        lakes: [leftLake(T), rightLake(T)],
+        pavement: cobbleTexture(T), pavementSize: [150, 100],
+        curb: 0x9a8a6c, curbSeam: 0x6f6148, below: 0x6b4a2c,
+    });
+    const TILE = 0xc8623a, TILE_DARK = 0xa94e2c, WOOD = 0x7a4a26, STONE = 0xb9ab92, WHITE = new T.Color(1.05, 1.04, 1.0);
+    const FLOWERS = [0xf2f2ea, 0xe8649a, 0xf0a030, 0xd8485a];
+
+    // Samambaia ou palmeirinha sem tronco: folhas que saem do chão
+    function fern(x, z, h, color = 0x3f8f3a) {
+        for (let i = 0; i < 9; i++) {
+            const a = i / 9 * Math.PI * 2 + 0.2, up = 0.55 + (i % 3) * 0.22;
+            const g = frond.clone().translate(0, 0.5, 0).scale(h * 0.09, h, h * 0.03).rotateZ(-Math.PI / 2 + up).rotateY(a);
+            city.add(g, i % 2 ? color : 0x5aa845, { x, y: 1, z });
+        }
+    }
+    function flowers(x, z, count, spread) {
+        for (let i = 0; i < count; i++) {
+            city.add(blob, i % 3 ? 0x3d8a34 : pick(FLOWERS), { x: x + range(-spread, spread), y: 3, z: z + range(-6, 6), sx: range(4, 7), sy: range(4, 6), sz: 5, ry: i });
+        }
+    }
+
+    // ── Lago (x 0–440) ────────────────────────────────────────────────────────
+    section(1);
+    for (let i = 0; i < 17; i++) tree(-230 + i * 42 + range(-9, 9), range(-370, -285), range(95, 150));
+    for (let i = 0; i < 14; i++) tree(range(-260, 470), range(-520, -430), range(130, 190), pick([0x24592a, 0x2c6630, 0x1f4d26]));
+    [[-60, -262], [70, -266], [190, -262], [310, -258], [392, -240]].forEach(([x, z]) => flowers(x, z, 9, 42));
+    palm(446, -92, 158); palm(402, -74, 84); palm(-30, -270, 120);
+    [[372, -46, 26], [424, -50, 30], [466, -46, 22], [40, -44, 26], [98, -42, 20]].forEach(([x, z, h]) => fern(x, z, h));
+    [[410, -56, 9], [424, -60, 7]].forEach(([x, z, r]) => city.add(blob, 0x9a8f80, { x, y: r * 0.4, z, sx: r * 1.4, sy: r, sz: r }));
+    bush(452, -58, 13, 0x3b8c33);
+
+    // ── Rua Santo Antônio (x 470–1080) ────────────────────────────────────────
+    section(2);
+    paved(505, 1090, -92, -30, 0.5);
+    land.box(822, 0, -99, 536, 2.6, 15, STONE);                              // calçada diante das casas
+    const lane = street([[545, -40], [512, -130], [474, -215], [428, -320], [372, -445], [300, -600], [240, -760]]);
+    streetStrip(lane, 0, 1, 0, 70, 58, 0.8, 0xb8935f);
+    streetStrip(lane, 0.1, 1, 36, 9, 9, 1.6, STONE);
+
+    // Casa térrea da época: porta e janelas de madeira, barrado e telhado de duas águas com beiral.
+    // `parts`: [largura, cor, aberturas], para casas geminadas; em cada abertura, 'p' é porta e 'j' é janela
+    function house(x, z, d, h, parts, ry = 0) {
+        const { box, put } = place(x, 0, z, ry), w = parts.reduce((sum, p) => sum + p[0], 0), front = d / 2;
+        let left = -w / 2;
+        parts.forEach(([pw, color, openings]) => {
+            const cx = left + pw / 2;
+            box(cx, 0, 0, pw, h, d, color);
+            box(cx, 0, front, pw, 7, 1.6, 0x9c8a74);
+            [left + 1.6, left + pw - 1.6].forEach(px => box(px, 0, front, 3.2, h, 2, 0xd9cdb6));
+            [...openings].forEach((kind, i) => {
+                const ox = left + pw * (i + 0.5) / openings.length;
+                if (kind === 'p') { box(ox, 0, front + 0.4, 18, 44, 1.6, 0x55321a); box(ox, 1, front + 1.2, 14, 41, 1.6, WOOD); }
+                else { box(ox, 19, front + 0.4, 19, 25, 1.6, 0x55321a); [-4.4, 4.4].forEach(dx => box(ox + dx, 21, front + 1.2, 7.6, 21, 1.6, 0x94602f)); }
+            });
+            left += pw;
+        });
+        [-1, 1].forEach(s => put(gable, parts[s < 0 ? 0 : parts.length - 1][1], s * (w / 2 - 0.8), h, 0, d, d * 0.42, 1.6, { ry: Math.PI / 2 }));
+        // Águas do telhado: a da frente aparece inteira, com fileiras de telha em dois tons
+        const run = d / 2 + 9, slope = Math.atan2(d * 0.42, d / 2), len = run / Math.cos(slope);
+        [1, -1].forEach(s => {
+            for (let r = 0; r < 5; r++) {
+                const t = (r + 0.5) / 5 * run;
+                box(0, h + d * 0.42 - Math.tan(slope) * t - 0.4, s * t, w + 12, 2.6, len / 5 + 1.2, r % 2 ? TILE : 0xb9552f, { rx: s * slope });
+            }
+        });
+        box(0, h + d * 0.42, 0, w + 12, 3, 5, TILE_DARK);
+    }
+    house(644, -142, 60, 58, [[158, 0xf4ecd8, 'jjpj']]);
+    house(812, -142, 60, 58, [[92, 0xcdeadd, 'jpj'], [72, 0xf5e18c, 'pj']]);
+    house(985, -142, 60, 58, [[112, 0xf0806c, 'jpj']]);
+    // As que descem a rua, de frente para ela
+    [[559, -262, 0xf6e7bd], [521, -342, 0xdfe9ea], [483, -424, 0xf4ecd8], [444, -508, 0xf2dcae]].forEach(([x, z, color]) => house(x, z, 46, 44, [[74, color, 'jpj']], -1.13));
+    // Cerca de ripas entre as casas
+    for (let i = 0; i < 5; i++) city.box(727 + i * 3.4, 0, -118, 2.6, 34, 1.4, 0xb9b1a2);
+    [[896, -118, 26], [918, -120, 32], [1052, -112, 34], [1070, -96, 26]].forEach(([x, z, h]) => fern(x, z, h));
+    palm(908, -150, 86); palm(700, -238, 150); palm(806, -246, 146); palm(925, -250, 132);
+    tree(1052, -205, 150, 0x3b8c33); tree(1030, -262, 190, 0x2d6f38);
+    for (let i = 0; i < 22; i++) tree(range(560, 1075), range(-420, -270), range(85, 135));
+    car1926(690, -66);
+
+    // Automóvel preto dos anos 20, estacionado de frente para a esquerda
+    function car1926(x, z) {
+        const { box, put } = place(x, 1, z, 0, 0.92), BLACK = 0x23262e, DARK = 0x15171c, TRIM = 0x8a8f99, GLASS = 0x9fc3d6;
+        box(4, 15, 0, 112, 7, 34, BLACK);                                    // chassi
+        box(-34, 20, 0, 38, 20, 25, BLACK); box(-54, 18, 0, 3, 23, 26, TRIM);     // capô e radiador
+        box(24, 20, 0, 70, 24, 38, BLACK); box(24, 44, 0, 66, 21, 36, BLACK); box(23, 65, 0, 76, 4, 42, DARK);
+        [[2, 15], [24, 21], [47, 15]].forEach(([wx, ww]) => box(wx, 47, 18.2, ww, 14, 1, GLASS));
+        [-10, 12, 36].forEach(lx => box(lx, 22, 19.2, 1, 21, 0.8, 0x3a3e48));
+        [[-36, 1], [44, 1]].forEach(([wx]) => {
+            [-17, 17].forEach(wz => {
+                put(cyl20, DARK, wx, 15, wz, 15, 5, 15, { rx: Math.PI / 2 });
+                put(cyl20, TRIM, wx, 15, wz + (wz > 0 ? 0.6 : -0.6), 11.5, 5, 11.5, { rx: Math.PI / 2 });
+                put(cyl20, DARK, wx, 15, wz + (wz > 0 ? 0.8 : -0.8), 10.4, 5, 10.4, { rx: Math.PI / 2 });
+                for (let a = 0; a < 3; a++) put(cyl8, TRIM, wx, 15, wz + (wz > 0 ? 3.3 : -3.3), 0.7, 21, 0.7, { rz: a * Math.PI / 3 });
+                put(cyl20, TRIM, wx, 15, wz + (wz > 0 ? 1.4 : -1.4), 2.6, 5, 2.6, { rx: Math.PI / 2 });
+                put(new T.TorusGeometry(18, 2.4, 5, 12, Math.PI), BLACK, wx, 16, wz, 1, 1, 2.4);      // para-lama
+            });
+        });
+        box(4, 12, 19, 46, 2.4, 9, DARK);                                    // estribo
+        [-9, 9].forEach(lz => put(cyl20, 0xf5edc8, -56, 34, lz, 5, 5, 5, { rz: Math.PI / 2 }));
+    }
+
+    // ── Thermas: a piscina do antigo balneário, com pergolado branco e galeria em curva (x 1085–1265) ──
+    section(3);
+    land.box(1290, 0, -165, 430, 0.8, 270, 0xcdbfa4);                        // praça de pedra
+    thermas(1172, -112);
+    function thermas(cx, front) {
+        const W = 176, back = front - 118, CREAM = 0xf6ead0;
+        const kiosk = (x, z, s, h, roof) => {      // pavilhão quadrado com arcos escuros e telhado de quatro águas
+            [-1, 1].forEach(a => [-1, 1].forEach(b => city.box(x + a * s * 0.42, 0, z + b * s * 0.42, s * 0.17, h, s * 0.17, WHITE)));
+            city.box(x, 0, z, s * 0.66, h, s * 0.66, 0xa9a08c);
+            // Vão em arco: miolo escuro e cantos brancos arredondados
+            city.box(x, 9, z + s * 0.36, s * 0.62, h - 27, 1, 0x4d5a5c);
+            city.add(cyl20, 0x4d5a5c, { x, y: h - 18, z: z + s * 0.36, sx: s * 0.31, sy: 1, sz: 8, rx: Math.PI / 2 });
+            city.box(x, h - 9, z, s, 9, s, WHITE);
+            city.box(x, 0, z, s, 9, s, WHITE);
+            tiles(x, h, z, s * 1.35, roof, s * 1.35);
+        };
+        // Piscina
+        land.box(cx, 0.6, front - 62, W - 26, 1.4, 86, 0xf0ece0);
+        land.box(cx, 1.4, front - 62, W - 36, 1.4, 74, 0x4fc0e4);
+        // Galeria em semicírculo no fundo: parede creme, colunas e telhado de telha
+        const N = 16, RX = W / 2 - 6, RZ = 74;
+        for (let i = 0; i < N; i++) {
+            const at = (k, rx, rz) => [cx + Math.cos(Math.PI * k / N) * rx, back - Math.sin(Math.PI * k / N) * rz];
+            const [x0, z0] = at(i, RX, RZ), [x1, z1] = at(i + 1, RX, RZ), len = Math.hypot(x1 - x0, z1 - z0) + 1.5;
+            const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, ry = Math.atan2(-(z1 - z0), x1 - x0);
+            city.box(mx, 0, mz, len, 54, 5, CREAM, { ry });
+            const [px, pz] = at(i + 0.5, RX - 17, RZ - 17);
+            city.box(px, 0, pz, 3.4, 46, 3.4, WHITE);
+            const [rx, rz] = at(i + 0.5, RX - 8, RZ - 8);
+            const inward = ry + (Math.cos(ry) * (back - rz) - Math.sin(ry) * (cx - rx) > 0 ? 0 : Math.PI);
+            const { box } = place(rx, 50, rz, inward);
+            for (let r = 0; r < 3; r++) box(0, 12 - r * 5, -8 + r * 9, len * (1.12 - r * 0.1), 3, 11, r % 2 ? 0xb9552f : TILE, { rx: 0.5 });
+        }
+        kiosk(cx, front - 104, 28, 40, 17);
+        // Pergolado branco da frente: colunas, vigas atravessadas e guarda-corpo treliçado
+        const pergola = (x0, x1, z) => {
+            const n = Math.round((x1 - x0) / 19);
+            for (let i = 0; i <= n; i++) {
+                const x = x0 + (x1 - x0) * i / n;
+                [0, -13].forEach(dz => city.box(x, 0, z + dz, 4, 38, 4, WHITE));
+                if (i < n) {
+                    const mx = x + (x1 - x0) / n / 2, s = (x1 - x0) / n - 5;
+                    city.box(mx, 13, z, s, 1.6, 1.6, WHITE); city.box(mx, 3, z, s, 1.6, 1.6, WHITE);
+                    [-1, 1].forEach(d => city.box(mx, 8 - 0.7, z, s, 1.2, 1.2, WHITE, { rz: d * 0.62 }));
+                }
+            }
+            [0, -13].forEach(dz => city.box((x0 + x1) / 2, 38, z + dz, x1 - x0 + 8, 3, 3, WHITE));
+            for (let x = x0 - 2; x <= x1 + 2; x += 6.4) city.box(x, 41, z - 6.5, 2, 2, 24, WHITE);
+        };
+        pergola(cx - W / 2 + 32, cx + W / 2 - 32, front);
+        [-1, 1].forEach(d => {
+            kiosk(cx + d * (W / 2 - 12), front - 6, 32, 46, 18);
+            kiosk(cx + d * (W / 2 - 10), back - 2, 30, 52, 17);
+        });
+    }
+    // Encosta com eucaliptos atrás das Thermas, e a casinha branca de arco da foto antiga
+    city.add(hill, 0x4f8a3a, { x: 1165, y: 0, z: -560, sx: 230, sy: 128, sz: 170 });
+    for (let i = 0; i < 26; i++) {
+        const x = range(1060, 1290), h = range(110, 165);
+        city.box(x, 0, -430, h * 0.024, h * 0.8, h * 0.024, 0x7a6248);
+        [0.56, 0.74, 0.92].forEach((y, k) => city.add(blob, pick([0x2c5a30, 0x376a38, 0x244d2a]), { x: x + range(-4, 4), y: h * y, z: -430, sx: h * (0.13 - k * 0.025), sy: h * 0.13, sz: h * 0.1, ry: i + k }));
+    }
+
+    // ── Fonte de pedra da praça (x 1262–1378) ─────────────────────────────────
+    section(4);
+    const jets = [];
+    stoneFountain(1320, -84);
+    function stoneFountain(cx, z) {
+        const ROCK = 0xa39a88, ROCK_LIGHT = 0xc4baa6, WATER = 0x58b9e6;
+        const basin = (x, y, dz, rx, rz, h) => {
+            city.add(cyl20, ROCK, { x, y: y + h / 2, z: z + dz, sx: rx, sy: h, sz: rz });
+            city.add(cyl20, ROCK_LIGHT, { x, y: y + h, z: z + dz, sx: rx * 1.04, sy: 1.8, sz: rz * 1.04 });
+            city.add(cyl20, WATER, { x, y: y + h + 1, z: z + dz, sx: rx * 0.9, sy: 1, sz: rz * 0.86 });
+        };
+        // Nicho em arco com a queda d'água
+        const niche = (x, y, dz, w, h) => {
+            [-1, 1].forEach(d => city.box(x + d * w * 0.4, y, z + dz, w * 0.22, h, 5, ROCK));
+            city.add(new T.TorusGeometry(w * 0.4, w * 0.11, 5, 10, Math.PI), ROCK_LIGHT, { x, y: y + h, z: z + dz, sz: 2 });
+            city.box(x, y, z + dz - 1, w * 0.6, h + w * 0.25, 1.6, 0x7fcdf0);
+            jets.push([x, y + 1, z + dz + 3, h * 0.95]);
+        };
+        basin(cx, 0, 0, 60, 20, 6); basin(cx - 26, 4, -8, 24, 12, 7); basin(cx + 26, 4, -8, 24, 12, 7); basin(cx, 6, -10, 20, 12, 12);
+        niche(cx - 38, 11, -13, 15, 15); niche(cx - 17, 12, -16, 16, 25); niche(cx + 17, 12, -16, 16, 25); niche(cx + 38, 11, -13, 15, 15);
+        // Coluna do meio
+        city.add(cyl8, ROCK, { x: cx, y: 30, z: z - 10, sx: 4, sy: 26, sz: 4 });
+        city.add(cyl20, ROCK_LIGHT, { x: cx, y: 42, z: z - 10, sx: 11, sy: 3, sz: 9 });
+        jets.push([cx, 43, z - 10, 17]);
+    }
+
+    // ── Hotel Glória: enxaimel, com duas empenas altas e a torre de canto (x 1290–1510) ──
+    section(5);
+    hotelGloria(1412, -262);
+    function hotelGloria(cx, z) {
+        const { box, put } = place(cx, 0, z), W = 214, D = 56, F = D / 2, TIMBER = 0x5a3426, ROSE = 0xd08a70, ROOF = 0xc5643c, PLASTER = WHITE;
+        const windowAt = (x, y, wz = F) => { box(x, y, wz + 0.4, 9, 11, 1.6, TIMBER); box(x, y + 1.2, wz + 1, 7, 8.6, 1.6, 0x8fa3ad); };
+        // Térreo rosado com saia de telha; dois andares brancos com madeiramento
+        box(0, 0, 0, W, 27, D, ROSE); box(0, 0, F, W, 6, 2, 0x8d8272);
+        box(0, 27, 0, W, 48, D, PLASTER);
+        for (let i = 0; i < 15; i++) windowAt(-W / 2 + 8 + i * 14.2, 10);
+        for (let r = 0; r < 2; r++) box(0, 25 + r * 3.4, F + 9 - r * 6, W + 8, 2.6, 9, r ? 0xb4552f : ROOF, { rx: 0.5 });
+        [33, 52, 72].forEach(y => box(0, y, F + 0.5, W, 2, 1.6, TIMBER));
+        for (let i = 0; i <= 15; i++) box(-W / 2 + i * W / 15, 31, F + 0.5, 1.8, 44, 1.6, TIMBER);
+        [36, 56].forEach(y => { for (let i = 0; i < 15; i++) windowAt(-W / 2 + (i + 0.5) * W / 15, y); });
+        longRoof(cx, 75, z, W + 12, 24, D + 14);
+        // Empenas: triângulo branco embaixo, ripado marrom no alto, e telhado íngreme que segue para trás
+        [[-82, 40, 52], [-14, 52, 66]].forEach(([x, w, h]) => {
+            box(x, 27, F + 2, w, 48, 6, PLASTER);
+            [-w / 2 + 1, -w / 6, w / 6, w / 2 - 1].forEach(dx => box(x + dx, 30, F + 5.4, 2, 45, 1.4, TIMBER));
+            [33, 52, 72].forEach(y => box(x, y, F + 5.4, w, 2, 1.4, TIMBER));
+            [36, 56].forEach(y => [-w / 3, 0, w / 3].forEach(dx => windowAt(x + dx, y, F + 5)));
+            box(x, 50, F + 8, w * 0.62, 6, 6, 0xf0ead8); box(x, 52, F + 11.2, w * 0.62, 1.4, 0.8, TIMBER);       // sacada
+            put(gable, ROOF, x, 74, F - 20, w + 12, h, 54);
+            put(gable, PLASTER, x, 75, F + 6.4, w, h - 6, 2);
+            put(gable, 0x7a3f2c, x, 75 + (h - 6) * 0.45, F + 7.4, w * 0.55, (h - 6) * 0.55, 1.4);
+            [-1, 1].forEach(d => box(x + d * w * 0.27, 75 + h * 0.42, F + 8.4, Math.hypot(w / 2, h) + 3, 3, 2.4, TIMBER, { rz: -d * Math.atan2(h, w / 2 + 3) }));
+        });
+        // Torre octogonal do canto, com varanda, beiral largo e telhado em cone; na base, o salão envidraçado
+        const TX = W / 2 - 16, TZ = F - 4, oct = (y, r, h, color) => put(cyl8, color, TX, y + h / 2, TZ, r, h, r, { ry: Math.PI / 8 });
+        const octCone = new T.ConeGeometry(1, 1, 8);
+        oct(0, 31, 7, 0x8d8272); oct(7, 30, 22, PLASTER); oct(12, 30.5, 13, 0x8fa3ad); oct(24, 31.5, 2.5, TIMBER);
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; box(TX + Math.sin(a) * 30.4, 7, TZ + Math.cos(a) * 30.4, 2.6, 21, 2.6, TIMBER); }
+        put(octCone, ROOF, TX, 35, TZ, 38, 14, 38, { ry: Math.PI / 8 });
+        oct(30, 24, 48, PLASTER); [34, 52, 72].forEach(y => oct(y, 24.6, 2, TIMBER)); oct(38, 24.4, 9, 0x8fa3ad); oct(57, 24.4, 9, 0x8fa3ad);
+        oct(50, 29, 2.4, 0xf0ead8); oct(56, 29.4, 1.6, TIMBER);
+        oct(78, 22, 26, PLASTER); [80, 91, 101].forEach(y => oct(y, 22.6, 2, TIMBER)); oct(93, 22.4, 7, 0x8fa3ad);
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; box(TX + Math.sin(a) * 22.2, 78, TZ + Math.cos(a) * 22.2, 2, 26, 2, TIMBER); }
+        oct(104, 29, 3, TIMBER);
+        put(octCone, ROOF, TX, 125, TZ, 30, 38, 30, { ry: Math.PI / 8 });
+        // Chaminé e entrada com telhadinho próprio
+        box(34, 92, -6, 8, 24, 8, PLASTER); box(34, 116, -6, 10, 3, 10, ROOF);
+        box(-14, 0, F + 12, 30, 24, 18, PLASTER); box(-14, 0, F + 21.4, 15, 18, 1.4, TIMBER);
+        put(gable, ROOF, -14, 24, F + 12, 40, 19, 24); put(gable, PLASTER, -14, 24.6, F + 24.2, 29, 14, 1);
+    }
+    [[1302, 88], [1352, 104], [1434, 98], [1470, 84]].forEach(([x, h]) => palm(x, -196, h));
+    [1330, 1450, 1492].forEach(x => bush(x, -190, 10, 0x6f9a34));
+
+    // ── Igreja na colina (x 1500–1770) ────────────────────────────────────────
+    section(6);
+    const HILL = { x: 1636, z: -330, y: 86 };
+    city.add(hill, 0x57ab38, { x: HILL.x, y: -2, z: HILL.z, sx: 205, sy: HILL.y, sz: 178 });
+    city.add(cyl20, 0x57ab38, { x: HILL.x - 4, y: HILL.y - 8, z: HILL.z, sx: 98, sy: 16, sz: 76 });
+    church(HILL.x - 8, HILL.y, HILL.z + 4, 1.36, -0.62);
+    // Cerquinha branca
+    for (let i = 0; i < 22; i++) {
+        const a = -1.5 + i / 21 * 3, x = HILL.x - 4 + Math.sin(a) * 94, zz = HILL.z + Math.cos(a) * 73;
+        if (Math.abs(a + 0.45) > 0.2) city.box(x, HILL.y - 1, zz, 2.4, 10, 2.4, WHITE);
+    }
+    [[1520, -350, 205], [1546, -400, 185], [1756, -352, 205], [1734, -400, 190]].forEach(([x, z, h]) => tree(x, z, h, pick(GREENS)));
+    for (let i = 0; i < 16; i++) tree(range(1500, 1800), range(-560, -460), range(170, 235), pick([0x2c6630, 0x2f7a2c, 0x24592a]));
+    // Palmeirinhas e samambaias no pé da colina
+    [[1530, -112, 46], [1580, -92, 54], [1634, -88, 58], [1700, -92, 50]].forEach(([x, z, h]) => palm(x, z, h));
+    [[1604, -58, 24], [1672, -56, 28], [1744, -60, 26], [1506, -56, 22]].forEach(([x, z, h]) => fern(x, z, h));
+    bush(1552, -56, 13, 0x3b8c33); bush(1720, -54, 14, 0x2f7a2c);
+
+    // ── Lago da direita (x 1790 em diante) ────────────────────────────────────
+    section(7);
+    for (let i = 0; i < 15; i++) tree(1800 + i * 34 + range(-9, 9), range(-370, -290), range(80, 135));
+    flowers(1850, -46, 9, 32); flowers(1930, -48, 9, 34); flowers(1950, -250, 12, 70);
+    palm(1784, -120, 104); [[1800, -50, 22], [1902, -48, 24], [1960, -52, 28]].forEach(([x, z, h]) => fern(x, z, h));
+    for (let i = 0; i < 10; i++) tree(range(2010, 2300), range(-250, -70), range(100, 160));
+
+    // ── Morro Pelado e serras ─────────────────────────────────────────────────
+    section(8);
+    morroPelado(742, -1010, 600, 368, 330);
+    // Forma tirada de foto: domo largo e assimétrico, mais comprido à esquerda, com vales que descem do topo como dobras
+    function morroPelado(cx, cz, half, H, depth) {
+        const OUTLINE = [[-1, 0], [-0.8, 0.13], [-0.62, 0.3], [-0.47, 0.5], [-0.32, 0.73], [-0.18, 0.905], [-0.06, 0.98], [0.09, 1], [0.24, 0.98], [0.37, 0.88], [0.5, 0.69], [0.64, 0.45], [0.8, 0.22], [1, 0]];
+        const outline = (u) => {
+            let i = 0;
+            while (i < OUTLINE.length - 2 && OUTLINE[i + 1][0] < u) i++;
+            const [a, ha] = OUTLINE[i], [b, hb] = OUTLINE[i + 1], t = (u - a) / (b - a);
+            return ha + (hb - ha) * t;
+        };
+        const NX = 72, NZ = 12, PEAK = 0.08;
+        // Dobras que descem do topo e se abrem: +1 = crista, -1 = vale. A onda é pontuda para a crista ficar marcada
+        const fold = (u, v) => {
+            const a = Math.atan2(u - PEAK, v * 1.15 + 0.16), w = Math.sin(a * 9.5 + 1.9 + v * 1.1);
+            return 1 - 2 * Math.abs(Math.asin(w) / Math.PI - 0.5) ** 0.85;
+        };
+        const point = (i, j) => {
+            const u = i / NX * 2 - 1, v = j / NZ, spread = 1 + v * 0.12, grow = Math.min(1, v * 2.2);
+            const h = outline(u) * (1 - v ** 1.8) * (1 - 0.13 * (1 - fold(u, v)) * grow);
+            return [cx + u * half * spread, 4 + h * H, cz + v * depth + fold(u, v) * grow * 46 * outline(u)];
+        };
+        const pos = [];
+        for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) pos.push(...point(i, j), ...point(i, j + 1), ...point(i + 1, j + 1), ...point(i, j), ...point(i + 1, j + 1), ...point(i + 1, j));
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+        const RIDGE = new T.Color(0x7c8f3c), VALLEY = new T.Color(0x24502a), GRASS = new T.Color(0x94b544);
+        city.add(g, (x, y, z) => {
+            const v = Math.max(0, Math.min(1, (z - cz) / depth)), u = (x - cx) / half / (1 + v * 0.12), f = fold(u, v) * 0.5 + 0.5;
+            if (u < -0.5 && v > 0.25 && f > 0.55) return GRASS;                          // pasto claro no ombro esquerdo
+            return VALLEY.clone().lerp(RIDGE, Math.min(1, f * 0.85 + (y / H) ** 4 * 0.35));
+        });
+        // Mata no pé do morro
+        for (let i = 0; i < 46; i++) {
+            const u = range(-1, 1), r = range(18, 30);
+            city.add(blob, pick([0x2c5a28, 0x356b2d, 0x3b7a34]), { x: cx + u * half * 1.05, y: range(4, 40), z: cz + depth + range(-20, 40), sx: r * 1.2, sy: r, sz: r, ry: i });
+        }
+    }
+    [
+        [-380, -1050, 420, 230], [40, -1300, 480, 210], [1180, -1250, 400, 250], [1420, -1100, 330, 190], [2380, -1000, 380, 250],
+    ].forEach(([x, z, r, h], i) => {
+        city.add(hill, [0x4a8a40, 0x5b9a4a, 0x437f3c][i % 3], { x, y: 6, z, sx: r, sy: h, sz: r * 0.6, ry: i });
+        for (let k = 0; k < 14; k++) {
+            const a = range(-0.8, 0.8), t = range(0.15, 0.9), hy = h * Math.sqrt(1 - t * t) - 8;
+            city.add(blob, pick(GREENS), { x: x + Math.sin(a) * r * t, y: hy, z: z + Math.cos(a) * r * 0.6 * t, sx: 26, sy: 22, sz: 26, ry: k });
+        }
+    });
+    // Serras arredondadas ao longe, à direita, já azuladas pela distância
+    [[1790, -1420, 420, 330], [2150, -1460, 460, 370]].forEach(([x, z, w, h]) => city.add(hill, 0x4f7f6a, { x, y: 0, z, sx: w, sy: h, sz: 160 }));
+
+    const spray = fountainJets(T, jets);
+    const stage = finish({ from: -300, to: 2300, animate: spray.update });
+    stage.scene.add(spray.root);
+    return stage;
+}
+
+// Jatos baixos da fonte de pedra: sobem e descem de leve, sem dança
+function fountainJets(T, jets) {
+    const geo = new T.LatheGeometry([[2.4, 0], [1.5, 0.4], [1.2, 0.8], [0, 1]].map(([r, y]) => new T.Vector2(r, y)), 7);
+    const root = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ color: 0xf2fbff, transparent: true, opacity: 0.8, depthWrite: false }), jets.length);
+    root.boundingSphere = new T.Sphere(new T.Vector3(jets[0][0], 30, jets[0][2]), 160);
+    const m = new T.Matrix4();
+    return {
+        root,
+        update(t) {
+            jets.forEach(([x, y, z, h], i) => root.setMatrixAt(i, m.makeScale(1, h * (0.92 + 0.12 * Math.sin(t * 5 + i * 1.9)), 1).setPosition(x, y, z)));
+            root.instanceMatrix.needsUpdate = true;
+        },
+    };
+}
+
+// Contornos dos lagos em (x, -z)
+function leftLake(T) {
+    const s = new T.Shape();
+    s.moveTo(-260, 60);
+    s.bezierCurveTo(0, 46, 250, 44, 345, 58);
+    s.bezierCurveTo(420, 72, 400, 120, 392, 150);
+    s.bezierCurveTo(370, 205, 260, 238, 110, 240);
+    s.bezierCurveTo(-60, 242, -200, 230, -280, 190);
+    s.bezierCurveTo(-340, 150, -330, 70, -260, 60);
+    return s;
+}
+
+function rightLake(T) {
+    const s = new T.Shape();
+    s.moveTo(1830, 74);
+    s.bezierCurveTo(1920, 58, 2080, 60, 2160, 80);
+    s.bezierCurveTo(2230, 110, 2200, 200, 2080, 226);
+    s.bezierCurveTo(1960, 240, 1850, 226, 1822, 180);
+    s.bezierCurveTo(1800, 140, 1790, 86, 1830, 74);
+    return s;
+}
+
+// Calçamento de pedra irregular em tons de terra
+function cobbleTexture(T) {
+    let s = 9;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    const W = 384, H = 256, ROWS = 8;
+    return canvasTexture(T, W, H, (g) => {
+        g.fillStyle = '#94744a'; g.fillRect(0, 0, W, H);
+        for (let r = 0; r < ROWS; r++) {
+            const cols = 7 + (r % 2), cw = W / cols, ch = H / ROWS, shift = r % 2 ? 0 : cw * 0.4;
+            for (let c = 0; c < cols; c++) {
+                g.fillStyle = ['#c9a56e', '#bd9760', '#d3b27c', '#b58e58', '#c7a067'][Math.floor(rnd() * 5)];
+                const x = c * cw + shift, y = r * ch, i = 2.5, k = 5 + rnd() * 4;
+                // A pedra que passa da borda continua do outro lado, para a textura emendar
+                [0, -W].forEach(o => {
+                    g.beginPath();
+                    g.moveTo(x + o + i + k, y + i); g.lineTo(x + o + cw - i - k, y + i + rnd() * 2); g.lineTo(x + o + cw - i, y + ch * 0.5); g.lineTo(x + o + cw - i - k, y + ch - i);
+                    g.lineTo(x + o + i + k, y + ch - i); g.lineTo(x + o + i, y + ch * 0.5); g.closePath(); g.fill();
+                });
+            }
+        }
+    });
+}

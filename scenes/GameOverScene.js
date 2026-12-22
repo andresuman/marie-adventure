@@ -3,6 +3,7 @@ class GameOverScene extends Phaser.Scene {
 
     init(data) {
         this.finalScore  = data.score || 0;
+        this.finalLevel  = data.level || 1;   // o visual 3D mostra a cidade da fase em que a partida acabou
         this.isNewRecord = window.HighScore ? window.HighScore.check(this.finalScore) : false;
     }
 
@@ -15,7 +16,7 @@ class GameOverScene extends Phaser.Scene {
         const overlay  = this.add.rectangle(W/2, H/2, W, H, 0x001030, 0.90);
         const capy = { frames: ['capy_walk1', 'capy_walk2', 'capy_walk3'], fps: 6, scale: CAPY_SCALE, walk: -38 };
         window.View3D.attachMenu(this, {
-            flat: [backdrop], overlay, x: 1700,
+            flat: [backdrop], overlay, stage: this.finalLevel, x: this.finalLevel === 2 ? 1700 : 700,
             actors: [
                 { frames: ['marie_idle'], scale: MARIE_SCALE, screenX: 72, order: 2 },
                 { ...capy, screenX: 330 }, { ...capy, screenX: 430 },

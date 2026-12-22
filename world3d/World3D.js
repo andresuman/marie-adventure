@@ -5,11 +5,18 @@
 // z = 0 é o plano da ação (z negativo = fundo).
 import * as THREE from '../vendor/three-0.185.0/three.module.min.js';
 import { buildScenery } from './scenery.js';
+import { buildScenery1926 } from './scenery1926.js';
 import { Interface3D } from './Interface3D.js';
 import { Models } from './models.js';
 
 // Constantes globais dos scripts clássicos (GameScene.js e game.js)
 /* global GROUND_Y, GAME_WIDTH, GAME_HEIGHT */
+
+// Cenário de cada fase: quem monta, e a pintura do 2D que dá a largura do mundo
+const STAGES = {
+    1: { build: buildScenery1926, backdrop: 'background' },
+    2: { build: buildScenery, backdrop: 'background2' },
+};
 
 const EYE_HEIGHT   = 112;   // altura do olho acima do chão: o quanto se vê do chão atrás da ação
 const EYE_DISTANCE = 520;   // distância do olho ao plano da ação: menor = perspectiva mais forte
@@ -37,6 +44,7 @@ export class World3D {
         this.textures = new Map();   // chave da textura no Phaser → THREE.Texture
         this.panels   = new Map();   // objeto do Phaser → painel (imagem) ou modelo 3D
         this.models   = new Models();
+        this.sceneries = new Map();  // fase → cenário já montado
         this.host = null;            // cena do Phaser que está usando o mundo
         this.stroll = 0;             // relógio do passeio da câmera nos menus (s)
         this.frames = 0;             // quadros desenhados (lido pelos testes)
@@ -63,6 +71,7 @@ export class World3D {
     // ── Partida: o mundo copia o estado da GameScene ──────────────────────────
     attachGame(gs) {
         this._show(gs, {
+            stage: gs.level,
             flat: [gs.backdrop, ...gs.ground.getChildren()],
             sync: () => {
                 // A ordem define quem fica na frente quando se sobrepõem
@@ -77,11 +86,11 @@ export class World3D {
 
     // ── Menus: a cidade ao fundo, com passeio lento da câmera ou parada em um ponto ──
     // flat: imagens 2D a esconder; overlay: escurecimento, que em 3D fica mais leve para a cidade aparecer;
-    // x: posição fixa da câmera (sem ela, passeia pela fase); actors: figurantes (ver _makeActor)
-    attachMenu(scene, { flat = [], overlay = null, overlayAlpha = 0.5, x = null, actors = [] }) {
+    // stage: fase cujo cenário aparece; x: posição fixa da câmera (sem ela, passeia pela fase); actors: figurantes (ver _makeActor)
+    attachMenu(scene, { stage = 1, flat = [], overlay = null, overlayAlpha = 0.5, x = null, actors = [] }) {
         const cast = actors.map(a => this._makeActor(scene, a, x));
         this._show(scene, {
-            flat, overlay, overlayAlpha,
+            stage, flat, overlay, overlayAlpha,
             sync: (seconds) => cast.forEach(a => { a.update(seconds); this._syncPanel(a, a.order); }),
             cameraX: () => (x === null ? this._strollX() : x),
         });
@@ -120,14 +129,15 @@ export class World3D {
         this.host = host;
         this.view = view;
 
-        // O cenário é montado uma vez e reaproveitado
-        if (!this.scenery) {
-            this.worldWidth = host.textures.get('background2').getSourceImage().width;
-            this.scenery = buildScenery(THREE, {
-                groundImage: host.textures.get('ground2').getSourceImage(),
-                worldWidth: this.worldWidth,
-            });
+        // Cada cenário é montado uma vez e reaproveitado
+        const { build, backdrop } = STAGES[view.stage];
+        this.worldWidth = host.textures.get(backdrop).getSourceImage().width;
+        if (!this.sceneries.has(view.stage)) {
+            this.sceneries.set(view.stage, build(THREE, {
+                groundImage: host.textures.get('ground2').getSourceImage(), worldWidth: this.worldWidth,
+            }));
         }
+        this.scenery = this.sceneries.get(view.stage);
 
         view.flat.forEach(o => o.setVisible(false));
         if (view.overlay) view.overlay.setAlpha(view.overlayAlpha);
