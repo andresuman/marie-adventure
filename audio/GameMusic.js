@@ -16,6 +16,8 @@
     function createPlayer() {
         player = new Audio();
         player.loop = true;
+        // iPhone: som de fundo, que respeita a chave de silencioso. Sem isto, um arquivo de áudio pode tocar mesmo com ela ligada
+        if (navigator.audioSession) navigator.audioSession.type = 'ambient';
         // Celulares só aceitam alguns destes eventos como gesto
         ['pointerdown', 'touchend', 'click', 'keydown'].forEach(e => document.addEventListener(e, wake, true));
         // Fora da tela (outra aba ou aplicativo) a música pausa, junto com o jogo

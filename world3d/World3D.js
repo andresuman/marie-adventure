@@ -23,7 +23,6 @@ const EYE_DISTANCE = 520;   // distância do olho ao plano da ação: menor = pe
 const NEAR = 60, FAR = 3000;
 const STROLL_SPEED = 26;    // passeio da câmera nos menus (px/s)
 const MAX_PIXEL_RATIO = 2;  // telas de celular chegam a 3–4: acima de 2 custa caro e não se nota
-const SLOW_FRAME = 24;      // ms por quadro (perto de 40 por segundo) a partir dos quais se tenta uma resolução menor
 
 // A física anda em passos fixos de 1/60 s. Quando os quadros não coincidem com eles, um quadro traz 2 passos e o seguinte 3, e o
 // movimento sai aos trancos. Aqui o objeto é desenhado na posição exata do instante, entre os dois últimos passos
@@ -166,7 +165,6 @@ export class World3D {
 
         this.canvas.style.display = 'block';
         this.ui.show(host.game);
-        this.pace = { last: 0, count: -60, total: 0 };     // os primeiros quadros são de preparação e não contam
         this._fitCanvas();
         this._sync(0, 0);
     }
@@ -201,7 +199,7 @@ export class World3D {
         Object.assign(this.canvas.style, {
             left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
         });
-        this.ui.fit(r, Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));     // os textos ficam sempre nítidos
+        this.ui.fit(r, this.renderer.getPixelRatio());
     }
 
     // ── Painéis: um para cada objeto vivo do jogo ─────────────────────────────
@@ -295,32 +293,5 @@ export class World3D {
         });
         this.renderer.render(this.scenery.scene, this.camera);
         this.frames++;
-        this._keepPace();
-    }
-
-    // Mede o ritmo a cada 40 quadros. Lento, tenta uma resolução um degrau menor e só fica com ela se o ritmo melhorar: aparelho
-    // limitado a 30 quadros (iPhone em pouca energia) parece lento, mas baixar a resolução só embaçaria a imagem
-    _keepPace() {
-        const p = this.pace, now = performance.now(), gap = now - p.last;
-        p.last = now;
-        if (gap > 250 || this.paceSettled) return;  // pausa ou troca de aba não é lentidão
-        if (++p.count > 0) p.total += gap;
-        if (p.count < 40) return;
-        const average = p.total / p.count, ratio = this.renderer.getPixelRatio();
-        p.count = p.total = 0;
-        if (this.trial && average > this.trial.average * 0.9) {
-            this._setResolution(this.trial.ratio);
-            this.paceSettled = true;
-        } else if (average > SLOW_FRAME && ratio > 1) {
-            this.trial = { average, ratio };
-            this._setResolution(Math.max(1, ratio - 0.5));
-        } else {
-            this.trial = null;
-        }
-    }
-
-    _setResolution(ratio) {
-        this.renderer.setPixelRatio(ratio);
-        this._fitCanvas();
     }
 }
