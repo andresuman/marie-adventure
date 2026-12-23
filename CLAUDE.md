@@ -31,8 +31,8 @@ ficam velhos. O mesmo vale para os outros documentos.
 
 - **Não inclinar nem girar a câmera 3D**: a projeção faz o plano da ação cair exatamente sobre a tela do Phaser, e é isso que mantém
   textos e colisões alinhados.
-- Cenário por código, nas posições da pintura 2D: formas simples, cores chapadas, sem textos nem detalhes miúdos. Pontos da cidade são
-  referência reconhecível, não protagonistas.
+- Cenário por código, nas posições da pintura 2D: formas simples, cores chapadas, sem detalhes miúdos. Texto, só no letreiro da praça e na
+  fachada do Balneário. Pontos da cidade são referência reconhecível, não protagonistas.
 - Marie e capivaras são sempre desenho: modeladas em 3D, perdem a graça.
 - 1926 segue fotos da época: Morro Pelado sem pedra, Thermas com pergolado, Hotel Glória em enxaimel, garrafa de vidro azulado escrita
   "Lindoya" com y. Vegetação nativa e discreta, sem palmeiras nem árvores floridas.
@@ -44,7 +44,7 @@ ficam velhos. O mesmo vale para os outros documentos.
 O alvo é o celular, e aqui não há um para testar: antes de publicar algo que roda o tempo todo, medir o custo de processador.
 
 - A música é **arquivo gravado**: tocada nota por nota no aparelho, gastava quase tanto processador quanto a parte principal do jogo.
-- **30 quadros por segundo é normal**: o iPhone em pouca energia limita o navegador a isso. O jogo precisa andar na velocidade certa e
+- **30 quadros por segundo é normal**: o iPhone em pouca energia limita o navegador a isso ou menos. O jogo precisa andar na velocidade certa e
   nítido assim mesmo; por isso `game.js` troca o `smoothDelta` do Phaser, que causaria câmera lenta.
 - Nada do que se vê pode depender do número de quadros: a câmera se aproxima por tempo, e o 3D desenha entre dois passos da física.
 - Com o 3D ligado, o Phaser não desenha o canvas escondido, e os textos só são redesenhados quando mudam (`Interface3D._summary`).

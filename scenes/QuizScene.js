@@ -82,8 +82,6 @@ class QuizScene extends Phaser.Scene {
             this._btns.push(this._makeBtn(W/2, btnYs[i], btnW, btnH, `${i + 1}.  ${alt}`, i));
         });
 
-        this._instructionTxt = null;
-
         // ── Área de feedback (oculta até responder) ───────────────────────────
         this._feedbackTxt = this.add.text(W/2, 48, '', {
             fontFamily: UI_FONT, fontSize: '13px', color: '#004400',
@@ -219,31 +217,12 @@ class QuizScene extends Phaser.Scene {
         this.respondeu = true;
         this._acertou  = indice === this.correta;
 
-        // Feedback visual nos botões
-        this._btns.forEach((btn, i) => {
-            btn.zone.disableInteractive();
-
-            if (i === this.correta) {
-                // Botão correto → verde
-                btn.drawBg(0x44bb66, 0x226633);
-                btn.t.setColor('#ffffff');
-            } else if (i === indice) {
-                // Botão escolhido errado → vermelho
-                btn.drawBg(0xdd4444, 0x882222);
-                btn.t.setColor('#ffffff');
-            } else {
-                // Botão neutro → cinza
-                btn.drawBg(0xddccaa, 0xaa8855);
-            }
-        });
-
         // Troca para um modo de leitura: a explicação ganha espaço e fonte maior.
         this._btns.forEach(btn => {
             btn.g.setVisible(false);
             btn.t.setVisible(false);
-            btn.zone.setVisible(false);
+            btn.zone.setVisible(false).disableInteractive();
         });
-        if (this._instructionTxt) this._instructionTxt.setVisible(false);
         this._questionTxt.setVisible(false);
 
         // Feedback textual

@@ -65,15 +65,12 @@ class GameScene extends Phaser.Scene {
         this.capybaras = this.physics.add.group();
 
         // ── Garrafa (objetivo final) ──────────────────────────────────────────
-        // Fase 1: garrafa antiga (316×718); Fase 2: garrafa Lindoya moderna (105×240)
-        const bottleKey   = this.level === 2 ? 'bottle2' : 'bottle';
-        const bottleH     = this.level === 2 ? 240 : 718;
-        const bottleScale = this.level === 2 ? 0.48 : 0.15;
-        const bottleX     = this._levelWidth - 80;
-        const bottleY     = GROUND_Y - (bottleH * bottleScale) / 2 + 6;
-        this.bottle = this.physics.add.staticSprite(bottleX, bottleY, bottleKey)
-            .setScale(bottleScale)
+        // Fase 1: garrafa antiga; fase 2: garrafa moderna. sink: quanto a base afunda no chão (px)
+        const { key, scale, sink } = this.level === 2 ? { key: 'bottle2', scale: 0.48, sink: 3 } : { key: 'bottle', scale: 0.15, sink: 6 };
+        this.bottle = this.physics.add.staticSprite(this._levelWidth - 80, 0, key)
+            .setScale(scale)
             .setDepth(10);
+        this.bottle.y = GROUND_Y + sink - this.bottle.displayHeight / 2;
         this.bottle.refreshBody();
 
         // ── Marie Curie ──────────────────────────────────────────────────────
@@ -136,7 +133,7 @@ class GameScene extends Phaser.Scene {
         // Cada fase tem o seu arranjo da mesma música
         window.GameMusic.play(this.level);
 
-        // Visual 3D (opcional): o mundo passa a copiar o estado desta cena
+        // Visual 3D (se escolhido na tela inicial): só troca o desenho do mundo, as regras são as mesmas
         window.View3D.attachGame(this);
     }
 
@@ -403,7 +400,7 @@ class GameScene extends Phaser.Scene {
             this.sndVictory();
             this.time.delayedCall(PHASE_TRANS_DELAY, () => {
                 this.scene.stop('HUDScene');
-                this.scene.start('WinScene', { score: this.score, time: this.gameTime, level: this.level });
+                this.scene.start('WinScene', { score: this.score });
             });
         }
     }
@@ -441,7 +438,7 @@ class GameScene extends Phaser.Scene {
         this.sndGameOver();
         this.time.delayedCall(GAMEOVER_DELAY, () => {
             this.scene.stop('HUDScene');
-            this.scene.start('GameOverScene', { score: this.score, time: this.gameTime, level: this.level });
+            this.scene.start('GameOverScene', { score: this.score, level: this.level });
         });
     }
 

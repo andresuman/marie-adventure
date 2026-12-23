@@ -3,8 +3,6 @@ class WinScene extends Phaser.Scene {
 
     init(data) {
         this.finalScore  = data.score || 0;
-        this.finalTime   = data.time  || 0;
-        this.finalLevel  = data.level || 2;
         this.isNewRecord = window.HighScore ? window.HighScore.check(this.finalScore) : false;
     }
 

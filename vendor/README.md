@@ -1,6 +1,6 @@
 # vendor/
 
-Bibliotecas de terceiros copiadas para o repositório: o jogo não busca nada em CDN e abre offline.
+Bibliotecas de terceiros copiadas para o repositório: o jogo não depende de CDN para abrir.
 
 | Arquivo | Origem | Licença |
 |---|---|---|
