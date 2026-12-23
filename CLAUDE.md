@@ -43,8 +43,10 @@ ficam velhos. O mesmo vale para os outros documentos.
 O alvo é o celular, e aqui não há um para testar: antes de publicar algo que roda o tempo todo, medir o custo de processador.
 
 - A música é **arquivo gravado**. Tocada nota por nota no aparelho, custava mais que o jogo inteiro e deixou tudo lento.
-- No 3D, o que mais pesa é a resolução. Ela começa menor no celular e baixa sozinha quando os quadros atrasam; os textos ficam em
-  outro canvas e não perdem nitidez.
+- **30 quadros por segundo é normal**: o iPhone em pouca energia limita o navegador a isso. O jogo precisa andar na velocidade certa e
+  nítido assim mesmo; por isso `game.js` troca o `smoothDelta` do Phaser, que causaria câmera lenta.
+- No 3D, o que mais pesa é a resolução. Se os quadros atrasam ela baixa, mas só fica menor se o ritmo melhorar.
+- Para medir em um aparelho de verdade, abrir o jogo com `?fps` no endereço.
 - O reflexo do lago redesenha só o que pode aparecer na água.
 
 ## Som

@@ -63,6 +63,17 @@ test('partida em 2D: fase 1, pergunta, fase 2 e vitória, sem baixar o Three.js'
     assert.deepEqual(g.errors, []);
 }));
 
+test('ritmo: em aparelho limitado a 30 quadros por segundo o jogo não anda em câmera lenta', () => withGame({ view: '2d' }, async (g) => {
+    const frame = await g.game(() => {
+        const loop = window.__game.loop;
+        window.dispatchEvent(new Event('blur'));        // sem foco, o Phaser prenderia o tempo do quadro em 16,7 ms
+        let delta;
+        for (let i = 0; i < 40; i++) delta = loop.smoothDelta(1000 / 30);
+        return delta;
+    });
+    assert.ok(Math.abs(frame - 1000 / 30) < 0.5, `cada quadro valeu ${frame} ms`);
+}));
+
 test('música: ligada por padrão, o botão desliga e é lembrado, e cada fase toca o seu arranjo', () => withGame({ view: '2d' }, async (g) => {
     const click = async () => {
         await g.page.mouse.click(...await g.game(() => {
