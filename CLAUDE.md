@@ -52,9 +52,10 @@ O alvo é o celular, e aqui não há um para testar: antes de publicar algo que 
 
 ## Som
 
-- Efeitos usam WebAudio; a música é um elemento de áudio comum, e um só: o iPhone libera o som por elemento.
-- O navegador só libera som depois de um gesto. A primeira tentativa costuma falhar, e o próximo toque tenta de novo.
-- O iPhone ignora mudança de volume em arquivo, então a música já é gravada no nível de fundo.
+- Efeitos e música usam WebAudio. **Nada de elemento de áudio** (`new Audio()`): o iPhone o trata como aplicativo de música e ele toca
+  mesmo com a chave de silencioso ligada. `navigator.audioSession` não resolveu.
+- O navegador só libera som depois de um gesto. Até lá o relógio do áudio fica parado, e a música espera no começo.
+- A música já é gravada no nível de fundo.
 - A partitura, o arranjo e o sintetizador ficam em `tools/music/`; depois de mexer, gravar de novo com `render.js`. A melodia de "Tardes
   em Lindóia" vem da partitura: **não corrigir de ouvido**. Bateria, cavaquinho e cordas são arranjo e podem mudar.
 - Nos efeitos, a queda de volume com rampa exponencial vai até 0.001, nunca 0.

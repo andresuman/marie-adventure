@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const RATE = 44100;
-const VOLUME = 0.18;         // já no nível de fundo: o iPhone não deixa a página mudar o volume de um arquivo
+const VOLUME = 0.18;         // já no nível de fundo, para o jogo tocar o arquivo como está
 const SEGMENT = 12;          // trechos curtos, em segundos: gravar tudo de uma vez esgota a memória do navegador
 const TAIL = 5;              // sobra para a última nota de cada trecho terminar de soar
 
