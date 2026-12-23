@@ -25,6 +25,15 @@ const STROLL_SPEED = 26;    // passeio da câmera nos menus (px/s)
 const MAX_PIXEL_RATIO = 2;  // telas de celular chegam a 3–4: acima de 2 custa caro e não se nota
 const SLOW_FRAME = 24;      // ms por quadro (perto de 40 por segundo) a partir dos quais se tenta uma resolução menor
 
+// A física anda em passos fixos de 1/60 s. Quando os quadros não coincidem com eles, um quadro traz 2 passos e o seguinte 3, e o
+// movimento sai aos trancos. Aqui o objeto é desenhado na posição exata do instante, entre os dois últimos passos
+function drawnPosition(obj) {
+    const body = obj.body;
+    if (!body || !body.enable || !body.moves) return { x: obj.x, y: obj.y };
+    const world = body.world, left = 1 - Math.min(1, world._elapsed * world.fps / 1000);
+    return { x: obj.x - body.deltaX() * left, y: obj.y - body.deltaY() * left };
+}
+
 export class World3D {
     constructor() {
         this.canvas = document.createElement('canvas');
@@ -71,6 +80,7 @@ export class World3D {
 
     // ── Partida: o mundo copia o estado da GameScene ──────────────────────────
     attachGame(gs) {
+        gs.cameras.main.setRoundPixels(false);      // arredondar é para o pixel art; aqui faria o cenário tremer
         this._show(gs, {
             stage: gs.level,
             flat: [gs.backdrop, ...gs.ground.getChildren()],
@@ -179,6 +189,7 @@ export class World3D {
     backTo2D() {
         if (!this.host) return;
         this.view.flat.forEach(o => o.setVisible(true));
+        this.host.cameras.main.setRoundPixels(true);
         if (this.view.overlay) this.view.overlay.setAlpha(1);
         this.panels.forEach((_, o) => { if (o.active) o.setVisible(true); });
         this.detach();
@@ -251,7 +262,8 @@ export class World3D {
         const panel = this.panels.get(obj) || this._addPanel(obj, order);
         const { mesh, shadow } = panel;
         const w = obj.displayWidth, h = obj.displayHeight;
-        const y = GROUND_Y - obj.y;
+        const at = drawnPosition(obj), y = GROUND_Y - at.y;
+        panel.x = at.x;
 
         if (panel.model) {
             panel.model.update(obj, y, this.seconds);
@@ -261,7 +273,7 @@ export class World3D {
             mesh.material.opacity = obj.alpha;
             // Ao piscar após dano a opacidade cai abaixo do corte: ele acompanha para o personagem não sumir
             mesh.material.alphaTest = 0.35 * obj.alpha;
-            mesh.position.set(obj.x, y, 0);
+            mesh.position.set(at.x, y, 0);
             mesh.scale.set(obj.flipX ? -w : w, h, 1);
         }
 
@@ -269,7 +281,7 @@ export class World3D {
         const near = Math.max(0.35, 1 - Math.max(0, y - h / 2 + sink) / 220);
         // Ponto da calçada que aparece na tela na mesma altura dos pés
         panel.shadowZ = EYE_DISTANCE * sink / (EYE_HEIGHT + sink);
-        shadow.position.set(obj.x, 0.6, panel.shadowZ);
+        shadow.position.set(at.x, 0.6, panel.shadowZ);
         shadow.scale.set(Math.min(w, 90) * 0.9 * near, 1, 17 * near);
         shadow.material.opacity = 0.42 * near * obj.alpha;
     }
@@ -278,8 +290,8 @@ export class World3D {
         const cx = this.view.cameraX();
         this.camera.position.x = cx;
         // A sombra está um pouco à frente do plano da ação: sem compensar, a perspectiva a afastaria do dono
-        this.panels.forEach(({ shadow, shadowZ }, o) => {
-            shadow.position.x = cx + (o.x - cx) * (EYE_DISTANCE - shadowZ) / EYE_DISTANCE;
+        this.panels.forEach(({ shadow, shadowZ, x }) => {
+            shadow.position.x = cx + (x - cx) * (EYE_DISTANCE - shadowZ) / EYE_DISTANCE;
         });
         this.renderer.render(this.scenery.scene, this.camera);
         this.frames++;

@@ -21,6 +21,8 @@ const LIGHTER = { '#888888': '#b9c4d4', '#aaaaaa': '#d2dae5', '#cccccc': '#e6ebf
 
 const css = (color, alpha = 1) => `rgba(${(color >> 16) & 255},${(color >> 8) & 255},${color & 255},${alpha})`;
 
+const HIDDEN_WORK = ['preRender', 'render', 'postRender'];     // desenho do Phaser, dispensado enquanto o canvas dele está escondido
+
 export class Interface3D {
     constructor() {
         this.canvas = document.createElement('canvas');
@@ -30,7 +32,7 @@ export class Interface3D {
         document.body.appendChild(this.canvas);
         this.widths = new Map();       // medidas de texto já feitas (medir a cada quadro é caro)
 
-        fontReady.then(() => this.widths.clear());
+        fontReady.then(() => { this.widths.clear(); this.drawn = null; });
     }
 
     show(game) {
@@ -39,6 +41,9 @@ export class Interface3D {
         this._onRender = () => this._draw();
         game.events.on('postrender', this._onRender);
         game.canvas.style.opacity = '0';        // segue recebendo toque e clique, só não aparece
+        // O que não aparece não precisa ser desenhado. As cenas e as câmeras do Phaser continuam andando normalmente
+        HIDDEN_WORK.forEach(name => { game.renderer[name] = () => {}; });
+        this.drawn = null;
         this.canvas.style.display = 'block';
     }
 
@@ -46,11 +51,13 @@ export class Interface3D {
         if (!this.game) return;
         this.game.events.off('postrender', this._onRender);
         this.game.canvas.style.opacity = '';
+        HIDDEN_WORK.forEach(name => { delete this.game.renderer[name]; });      // volta a valer o método original
         this.canvas.style.display = 'none';
         this.game = null;
     }
 
     fit(rect, pixelRatio) {
+        this.drawn = null;                      // mudar o tamanho apaga o canvas
         this.canvas.width = Math.round(rect.width * pixelRatio);
         this.canvas.height = Math.round(rect.height * pixelRatio);
         Object.assign(this.canvas.style, {
@@ -58,7 +65,32 @@ export class Interface3D {
         });
     }
 
+    // Resumo de tudo que aparece. Durante a partida quase nada muda de um quadro para o outro, e redesenhar os textos é caro no celular.
+    // Um draw3D que dependa de algo além do próprio objeto precisa guardar esse estado nele (ver fill3D)
+    _summary() {
+        const parts = [];
+        const add = (obj) => {
+            if (!obj.visible || obj.alpha <= 0 || obj.type === 'Zone') return;
+            const st = obj.style;
+            parts.push(obj.type, obj.x, obj.y, obj.scaleX, obj.scaleY, obj.alpha, obj.width, obj.height, obj.fill3D, obj.fillColor, obj.fillAlpha,
+                obj.isStroked, obj.strokeColor, obj.texture && obj.type !== 'Text' ? obj.texture.key : '', obj.text, st && st.color, st && st.backgroundColor);
+            if (obj.list) obj.list.forEach(add);
+        };
+        this.game.scene.getScenes(true).forEach(scene => {
+            const cam = scene.cameras.main;
+            scene.children.list.forEach(obj => {
+                if (!obj.visible) return;
+                parts.push(obj.depth, cam.scrollX * obj.scrollFactorX, cam.scrollY * obj.scrollFactorY);
+                add(obj);
+            });
+        });
+        return parts.join('|');
+    }
+
     _draw() {
+        const summary = this._summary();
+        if (summary === this.drawn) return;
+        this.drawn = summary;
         const g = this.ctx, k = this.canvas.width / GAME_WIDTH;
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.clearRect(0, 0, this.canvas.width, this.canvas.height);

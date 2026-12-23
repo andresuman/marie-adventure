@@ -37,9 +37,14 @@ if (new URLSearchParams(window.location.search).has('fps')) {
     const panel = document.createElement('div');
     panel.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:9;padding:3px 8px;background:#000c;color:#fff;font:12px monospace;pointer-events:none';
     document.body.appendChild(panel);
-    let frames = 0, busy = 0, started = 0, since = performance.now();
-    window.__game.events.on('prestep', () => { started = performance.now(); });
-    window.__game.events.on('postrender', () => { frames++; busy += performance.now() - started; });
+    let frames = 0, busy = 0, since = performance.now();
+    const step = window.__game.step;
+    window.__game.step = function (...args) {
+        const started = performance.now();
+        step.apply(this, args);
+        frames++;
+        busy += performance.now() - started;
+    };
     setInterval(() => {
         const now = performance.now(), world = window.View3D.world;
         panel.textContent = `${Math.round(frames * 1000 / (now - since))} quadros/s · ${(busy / Math.max(1, frames)).toFixed(1)} ms de processador · 3D ${world && world.host ? world.renderer.getPixelRatio() : 'desligado'}`;

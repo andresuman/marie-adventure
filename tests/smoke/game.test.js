@@ -72,6 +72,19 @@ test('ritmo: em aparelho limitado a 30 quadros por segundo o jogo não anda em c
         return delta;
     });
     assert.ok(Math.abs(frame - 1000 / 30) < 0.5, `cada quadro valeu ${frame} ms`);
+
+    // A câmera precisa alcançar o jogador no mesmo tempo, com qualquer número de quadros
+    await g.startPhase(1);
+    const travel = (fps) => g.game((n) => {
+        const game = window.__game, gs = game.scene.getScene('GameScene'), cam = gs.cameras.main;
+        game.loop.sleep();
+        gs.marie.setPosition(700, gs.marie.y);
+        cam.scrollX = 300;
+        for (let i = 0; i < n / 5; i++) game.step(performance.now(), 1000 / n);
+        return cam.scrollX - 300;
+    }, fps);
+    const [slow, fast] = [await travel(30), await travel(60)];
+    assert.ok(fast > 50 && Math.abs(slow - fast) < 6, `em 0,2 s a câmera andou ${slow} px a 30 quadros e ${fast} px a 60`);
 }));
 
 test('música: ligada por padrão, o botão desliga e é lembrado, e cada fase toca o seu arranjo', () => withGame({ view: '2d' }, async (g) => {

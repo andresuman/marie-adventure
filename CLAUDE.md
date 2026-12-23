@@ -45,6 +45,8 @@ O alvo é o celular, e aqui não há um para testar: antes de publicar algo que 
 - A música é **arquivo gravado**. Tocada nota por nota no aparelho, custava mais que o jogo inteiro e deixou tudo lento.
 - **30 quadros por segundo é normal**: o iPhone em pouca energia limita o navegador a isso. O jogo precisa andar na velocidade certa e
   nítido assim mesmo; por isso `game.js` troca o `smoothDelta` do Phaser, que causaria câmera lenta.
+- Nada do que se vê pode depender do número de quadros: a câmera se aproxima por tempo, e o 3D desenha entre dois passos da física.
+- Com o 3D ligado, o Phaser não desenha o canvas escondido, e os textos só são redesenhados quando mudam (`Interface3D._summary`).
 - No 3D, o que mais pesa é a resolução. Se os quadros atrasam ela baixa, mas só fica menor se o ritmo melhorar.
 - Para medir em um aparelho de verdade, abrir o jogo com `?fps` no endereço.
 - O reflexo do lago redesenha só o que pode aparecer na água.
