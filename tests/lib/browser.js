@@ -1,8 +1,8 @@
 // Abre o jogo no Chromium (Playwright) coletando qualquer erro de página, console ou rede.
 const { startServer } = require('./server');
 
-// view: '3d' ou '2d'; block: padrão de URL cujo download deve falhar
-async function openGame({ view = '3d', block } = {}) {
+// view: '3d' ou '2d'; block: padrão de URL cujo download deve falhar; init: código que roda antes da página
+async function openGame({ view = '3d', block, init } = {}) {
     const { chromium } = require('playwright');
     const server = await startServer();
     const browser = await chromium.launch();
@@ -16,10 +16,9 @@ async function openGame({ view = '3d', block } = {}) {
 
     // O script de analytics (Cloudflare) não pode depender da internet nem contar acessos de teste
     await page.route('**://*.cloudflareinsights.com/**', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
-    // Sem acesso ao CDN (rede restrita), PHASER_FILE aponta para uma cópia local do phaser.min.js 3.60
-    if (process.env.PHASER_FILE) await page.route('**/phaser@3.60.0/**', r => r.fulfill({ path: process.env.PHASER_FILE, contentType: 'application/javascript' }));
     if (block) await page.route(block, r => r.abort());
     await page.addInitScript(v => localStorage.setItem('marie-view', v), view);
+    if (init) await page.addInitScript(init);
     await page.goto(server.url);
     await page.waitForFunction(() => window.__game && window.__game.scene.isActive('TitleScene'), null, { timeout: 20000 });
 

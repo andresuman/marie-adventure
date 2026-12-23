@@ -21,6 +21,7 @@ ficam velhos. O mesmo vale para os outros documentos.
 - `onContact()` precisa do guard de `dead` e `invincible`: o Phaser ainda dispara colisões depois do fim da partida.
 - Ao fechar a pergunta, a ordem é emitir `quiz-resolvido`, retomar a `GameScene` e só então parar a cena. Emitir antes reposiciona a
   Marie enquanto a física está pausada. Usar `once`, e não `on`.
+- Cena pausada não ouve toque: ao fechar a pergunta, os botões são soltos à força, senão Marie continua pulando sozinha.
 - O bloco de pergunta só abre durante um pulo do jogador, para não disparar com empurrão ou dano.
 - Cada pergunta tem uma resposta certa e exatamente duas erradas: a tela tem três botões fixos.
 - As áreas de colisão são menores que os desenhos, de propósito. Ao mudar escala, conferir com `debug: true`.

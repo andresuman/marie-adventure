@@ -86,9 +86,10 @@ class GameOverScene extends Phaser.Scene {
             strokeThickness: 3
         });
 
-        // Delay evita restart acidental por tecla ainda pressionada no fim do jogo
+        // Delay evita restart acidental por tecla ainda pressionada no fim do jogo; a repetição automática de uma tecla
+        // segurada (event.repeat) também não conta como um novo toque
         this.time.delayedCall(1200, () => {
-            this.input.keyboard.once('keydown', () => this.scene.start('GameScene', { level: 1 }));
+            this.input.keyboard.on('keydown', (event) => { if (!event.repeat) this.scene.start('GameScene', { level: 1 }); });
         });
 
         this.tweens.add({ targets: btn, alpha: 0.5, duration: 550, yoyo: true, repeat: -1 });

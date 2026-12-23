@@ -267,6 +267,8 @@ class GameScene extends Phaser.Scene {
         // Escuta o resultado uma só vez; limpar capivaras evita colisão surpresa ao retornar
         this.events.once('quiz-resolvido', ({ acertou }) => {
             this._quizActive = false;
+            // Quem soltou os botões durante a pergunta não foi ouvido, porque esta cena estava pausada: sem isto, Marie sai pulando sozinha
+            this._touchBtns.forEach(b => { b.pointerId = null; this[b.prop] = false; });
             this.capybaras.clear(true, true);
             this._returnMarieFromQuiz();
             if (acertou) {

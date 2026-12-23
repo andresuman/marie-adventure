@@ -63,6 +63,44 @@ test('partida em 2D: fase 1, pergunta, fase 2 e vitória, sem baixar o Three.js'
     assert.deepEqual(g.errors, []);
 }));
 
+test('pergunta: botões soltos enquanto ela está aberta não ficam presos', () => withGame({ view: '2d' }, async (g) => {
+    await g.startPhase(1);
+    await g.game(() => {
+        const gs = window.__game.scene.getScene('GameScene');
+        gs._touchBtns.forEach((b, i) => b.btn.emit('pointerdown', { id: i + 1 }));
+    });
+    assert.equal(await g.game(() => window.__game.scene.getScene('GameScene').btnJump), true);
+    await openQuiz(g);
+    await g.game(() => { const q = window.__game.scene.getScene('QuizScene'); q._responder(0); q._fechar(); });
+    assert.deepEqual(await g.game(() => {
+        const gs = window.__game.scene.getScene('GameScene');
+        return [gs.btnLeft, gs.btnRight, gs.btnJump, ...gs._touchBtns.map(b => b.pointerId)];
+    }), [false, false, false, null, null, null]);
+    assert.deepEqual(g.errors, []);
+}));
+
+test('fim de partida: tecla segurada não pula a tela, e o placar não acumula ouvintes', () => withGame({ view: '2d' }, async (g) => {
+    const listeners = () => g.game(() => window.__game.scene.getScene('GameScene').events.listenerCount('scoreChanged'));
+    await g.startPhase(1);
+    const before = await listeners();
+    await g.game(() => window.__game.scene.getScene('GameScene').triggerGameOver());
+    await g.waitScene('GameOverScene');
+    for (let i = 0; i < 35; i++) { await g.page.keyboard.down('ArrowRight'); await g.page.waitForTimeout(50); }
+    assert.equal(await g.game(() => window.__game.scene.isActive('GameOverScene')), true, 'a tela de fim continua');
+    await g.page.keyboard.up('ArrowRight');
+    await g.page.keyboard.press('ArrowRight');
+    await g.waitScene('HUDScene');
+    assert.equal(await listeners(), before);
+    assert.deepEqual(g.errors, []);
+}));
+
+test('armazenamento bloqueado: o jogo abre e o recorde vale na sessão', () => withGame({
+    view: '2d', init: () => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('bloqueado', 'SecurityError'); } }),
+}, async (g) => {
+    assert.deepEqual(await g.game(() => [window.HighScore.check(500), window.HighScore.get()]), [true, 500]);
+    assert.deepEqual(g.errors, []);
+}));
+
 test('ritmo: em aparelho limitado a 30 quadros por segundo o jogo não anda em câmera lenta', () => withGame({ view: '2d' }, async (g) => {
     const frame = await g.game(() => {
         const loop = window.__game.loop;
